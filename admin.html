@@ -1818,5 +1818,59 @@
 
   renderAdminAll();
 </script>
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+  import {
+    getFirestore, collection, doc, addDoc, updateDoc, deleteDoc,
+    onSnapshot, query, orderBy, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyC32jHtfOqL8e2w68X2uAkxCFAZHJKz_Yo",
+    authDomain: "mansi-patel-salon.firebaseapp.com",
+    projectId: "mansi-patel-salon",
+    storageBucket: "mansi-patel-salon.firebasestorage.app",
+    messagingSenderId: "953170948904",
+    appId: "1:953170948904:web:fc19ec5052ab515a5c961d",
+    measurementId: "G-EMJ7YFCPNC"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // Live appointments listener
+  onSnapshot(query(collection(db, "appointments"), orderBy("createdAt", "desc")), (snap) => {
+    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    window.dispatchEvent(new CustomEvent("admin-appointments-sync", { detail: rows }));
+  });
+
+  // Live bills listener
+  onSnapshot(query(collection(db, "bills"), orderBy("createdAt", "desc")), (snap) => {
+    const bills = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    window.dispatchEvent(new CustomEvent("admin-bills-sync", { detail: bills }));
+  });
+
+  // Status update ("Booked" / "Confirmed" / "Completed")
+  window.updateAppointmentStatus = (id, status) =>
+    updateDoc(doc(db, "appointments", id), { status });
+
+  // Delete client/appointment record
+  window.deleteAppointmentRecord = (id) =>
+    deleteDoc(doc(db, "appointments", id));
+
+  // Save invoice / bill
+  window.saveBillToFirebase = (billData) =>
+    addDoc(collection(db, "bills"), {
+      ...billData,
+      createdAt: serverTimestamp()
+    });
+
+  // Save / update festival offer
+  window.saveOfferToFirebase = (offerData) =>
+    addDoc(collection(db, "offers"), {
+      ...offerData,
+      updatedAt: serverTimestamp()
+    });
+</script>
 </body>
 </html>
