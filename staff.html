@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Desk | Mansi Patel Makeup Studio &amp; Salon</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#3f1c23" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="MPMS&amp;S Staff" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6efe6;
+      --surface: rgba(255, 255, 255, 0.95);
+      --surface-soft: #f5ebe1;
+      --border: #e6d3c1;
+      --gold: #c69c6d;
+      --gold-dark: #a67c4e;
+      --primary: #5e2c35;
+      --primary-dark: #3f1c23;
+      --text: #24191b;
+      --muted: #6e5a5d;
+      --success: #1f6b52;
+      --wa: #1faa59;
+      --danger: #b93843;
+      --shadow-sm: 0 6px 20px rgba(63, 28, 35, 0.06);
+      --shadow-lg: 0 22px 54px rgba(63, 28, 35, 0.12);
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 64px;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(198, 156, 109, 0.22), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(94, 44, 53, 0.10), transparent 38%);
+      background-attachment: fixed;
+    }
+    h1, h2, h3, .serif { font-family: 'Cormorant Garamond', serif; letter-spacing: 0.4px; }
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(250, 245, 239, 0.92); backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(198, 156, 109, 0.28); padding: 12px 20px;
+    }
+    .header-inner {
+      max-width: 1120px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .brand h1 { font-size: 1.45rem; line-height: 1; color: var(--primary-dark); font-weight: 700; }
+    .brand span { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 2px; color: var(--gold-dark); font-weight: 700; }
+    main { max-width: 1120px; margin: 20px auto; padding: 0 16px; }
+    .card {
+      background: var(--surface); border: 1px solid rgba(198, 156, 109, 0.45);
+      border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow-lg); margin-bottom: 18px;
+    }
+    .section-title { font-size: 1.7rem; color: var(--primary-dark); margin-bottom: 4px; }
+    .section-sub { color: var(--muted); font-size: 0.86rem; margin-bottom: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 820px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn {
+      border: 1px solid var(--border); background: #fff; padding: 9px 18px;
+      border-radius: 999px; font-weight: 600; font-size: 0.84rem; cursor: pointer; color: var(--muted);
+    }
+    .tab-btn.active { background: var(--primary-dark); color: #fff; border-color: var(--gold); }
+    label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      font-family: inherit; font-size: 0.9rem; background: #fff; color: var(--text); margin-bottom: 10px;
+    }
+    input[type="checkbox"] { width: 17px; height: 17px; margin: 0; accent-color: var(--primary-dark); cursor: pointer; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: none; border-radius: 10px; padding: 9px 14px; font-family: inherit;
+      font-size: 0.84rem; font-weight: 600; cursor: pointer; text-decoration: none;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: #fff; border: 1px solid var(--gold); }
+    .btn-wa { background: var(--wa); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--primary-dark); }
+    .btn-danger { background: #fbe9eb; color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 0.76rem; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 11px 9px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--gold-dark); background: var(--surface-soft); white-space: nowrap; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .badge-confirmed { background: #fef3c7; color: #92400e; }
+    .badge-done { background: #e8f7f1; color: var(--success); }
+    .picker-box {
+      border: 1px solid var(--border); border-radius: 14px; background: #fffdfb;
+      max-height: 270px; overflow-y: auto; padding: 8px; margin-bottom: 10px;
+    }
+    .picker-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 10px; border-bottom: 1px dashed rgba(198,156,109,0.28); font-size: 0.84rem;
+    }
+    .picker-left { display: flex; align-items: center; gap: 9px; flex: 1; cursor: pointer; }
+    .picker-cat { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--gold-dark); font-weight: 700; }
+    .variant-pills { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+    .variant-btn {
+      border: 1px solid var(--border); background: #fff; color: var(--primary-dark);
+      border-radius: 999px; padding: 3px 8px; font-size: 0.7rem; font-weight: 600; cursor: pointer;
+    }
+    .variant-btn.active { background: var(--primary-dark); color: #fff; border-color: var(--gold); }
+    .bill-row { display: grid; grid-template-columns: 1fr 90px 36px; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .bill-row input { margin-bottom: 0; padding: 8px 10px; font-size: 0.85rem; }
+    #pinScreen {
+      position: fixed; inset: 0; background: var(--bg); z-index: 100;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .pin-card {
+      background: var(--surface); border: 1px solid var(--gold); border-radius: var(--radius);
+      padding: 34px 24px; box-shadow: var(--shadow-lg); width: 100%; max-width: 360px; text-align: center;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<div id="pinScreen">
+  <div class="pin-card">
+    <h1 class="serif" style="color:var(--primary-dark); font-size:2.1rem; margin-bottom:4px;">Mansi Patel</h1>
+    <p style="font-size:0.7rem; text-transform:uppercase; letter-spacing:2px; color:var(--gold-dark); font-weight:700; margin-bottom:20px;">Staff Desk Login</p>
+    <input type="password" id="pinInput" placeholder="Enter Staff PIN (Default: 2244)" maxlength="8" style="text-align:center; font-size:1.05rem; letter-spacing:4px;" onkeydown="if(event.key==='Enter') unlockStaff()" />
+    <button class="btn btn-primary" style="width:100%;" onclick="unlockStaff()">Unlock Staff Desk</button>
+    <p id="pinError" style="color:var(--danger); font-size:0.82rem; margin-top:10px;" class="hidden">Incorrect Staff PIN.</p>
+  </div>
+</div>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <h1>Mansi Patel</h1>
+      <span>Staff Desk (Confirmed &amp; Billing Only)</span>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <button class="btn btn-outline btn-sm" id="soundToggleBtn" onclick="toggleSoundAlert()">🔔 Sound: ON</button>
+      <button class="btn btn-outline btn-sm" onclick="testBeepAlert()">Test Beep</button>
+      <button class="btn btn-danger btn-sm" onclick="lockStaff()">Lock</button>
+    </div>
+  </div>
+</header>
+
+<div id="confirmToast" class="hidden" style="position:fixed; top:76px; right:18px; z-index:250; background:linear-gradient(135deg, #3f1c23 0%, #5e2c35 100%); color:#fff; border:1.5px solid #c69c6d; border-radius:16px; padding:16px 20px; box-shadow:0 18px 40px rgba(36,25,27,0.35); max-width:340px;">
+  <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:1.4px; color:#f3dcc2; font-weight:700; margin-bottom:4px;">🔔 Appointment Confirmed!</div>
+  <div id="confirmToastBody" style="font-size:0.9rem; margin-bottom:10px;"></div>
+  <div style="display:flex; gap:8px;">
+    <button class="btn btn-primary btn-sm" style="background:#c69c6d; color:#3f1c23;" onclick="viewConfirmedList()">View List</button>
+    <button class="btn btn-outline btn-sm" style="background:transparent; color:#fff; border-color:rgba(255,255,255,0.4);" onclick="dismissToast()">Dismiss</button>
+  </div>
+</div>
+
+<main>
+  <div class="tabs">
+    <button class="tab-btn active" id="nav-confirmed" onclick="switchTab('confirmed', this)">Confirmed Appointments</button>
+    <button class="tab-btn" id="nav-billing" onclick="switchTab('billing', this)">Create Bill (PDF)</button>
+  </div>
+
+  <div id="tab-confirmed">
+    <div class="card">
+      <h3 class="section-title">Confirmed Appointments</h3>
+      <p class="section-sub">Admin se confirm hoti hi yahan alert aur lamba beep aayega. Yahan se aap service complete mark kar sakte hain ya <strong>Bill</strong> bana sakte hain.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date / Slot</th>
+              <th>Guest &amp; Phone</th>
+              <th>Services</th>
+              <th>Guests</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="confirmedTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-billing" class="hidden">
+    <div class="grid-2">
+      <div class="card">
+        <h3 class="section-title">Build Invoice</h3>
+        <div class="grid-2" style="gap:10px;">
+          <div>
+            <label>Guest Name</label>
+            <input type="text" id="billClientName" placeholder="e.g. Priya Patel" />
+          </div>
+          <div>
+            <label>Mobile Number (10 digits)</label>
+            <input type="tel" id="billClientPhone" placeholder="e.g. 9876543210" maxlength="10" />
+          </div>
+        </div>
+        <label>Search Service</label>
+        <input type="search" id="billServiceSearch" placeholder="🔍 Type service name..." oninput="renderServicePicker()" />
+        <div class="picker-box" id="servicePickerBox"></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+          <button class="btn btn-primary" style="flex:1;" onclick="addSelectedPickerItems()">+ Add Selected (<span id="pickerSelectedCount">0</span>)</button>
+          <button class="btn btn-outline btn-sm" onclick="addCustomBillItem()">+ Custom</button>
+          <button class="btn btn-danger btn-sm" onclick="clearBill()">Clear</button>
+        </div>
+        <div class="grid-3">
+          <div>
+            <label>Discount (₹ or %)</label>
+            <input type="text" id="billDiscount" value="0" oninput="renderBillPreview()" />
+          </div>
+          <div>
+            <label>Offer Used</label>
+            <input type="text" id="billOfferUsed" placeholder="e.g. Festive 15% OFF" oninput="renderBillPreview()" />
+          </div>
+          <div>
+            <label>Payment Mode</label>
+            <select id="billPayMode"><option>UPI</option><option>Cash</option><option>Card</option></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="section-title">Invoice Preview</h3>
+        <div id="billItemsList" style="min-height:110px;"></div>
+        <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
+        <div style="display:flex; justify-content:space-between; font-size:0.9rem; color:var(--muted); margin-bottom:4px;">
+          <span>Subtotal</span><span id="billSubtotalText">₹0</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-weight:700; font-size:1.2rem; color:var(--primary-dark); margin-bottom:14px;">
+          <span>Total Payable</span><span id="billTotalText">₹0</span>
+        </div>
+        <button class="btn btn-primary" style="width:100%;" onclick="saveAndSendPDF()">Send PDF &amp; WhatsApp</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const STAFF_PIN = "2244"; // Change this to your preferred Staff PIN
+
+  function unlockStaff() {
+    if (document.getElementById("pinInput").value.trim() === STAFF_PIN) {
+      document.getElementById("pinScreen").classList.add("hidden");
+      sessionStorage.setItem("mp_staff_unlocked", "1");
+      renderConfirmed();
+    } else {
+      document.getElementById("pinError").classList.remove("hidden");
+    }
+  }
+  function lockStaff() {
+    sessionStorage.removeItem("mp_staff_unlocked");
+    document.getElementById("pinInput").value = "";
+    document.getElementById("pinScreen").classList.remove("hidden");
+  }
+  if (sessionStorage.getItem("mp_staff_unlocked") === "1") {
+    document.getElementById("pinScreen").classList.add("hidden");
+  }
+
+const SERVICES = [
+    { cat: "Face Essential", name: "Brow Shaping", variants: [{ label: "Standard", price: 50 }] },
+    { cat: "Face Essential", name: "Upper Lip Threading", variants: [{ label: "Standard", price: 20 }] },
+    { cat: "Face Essential", name: "Chin Threading", variants: [{ label: "Standard", price: 30 }] },
+    { cat: "Face Essential", name: "Forehead Threading", variants: [{ label: "Standard", price: 30 }] },
+    { cat: "Face Essential", name: "Full Face Threading", variants: [{ label: "Standard", price: 150 }] },
+    { cat: "Hair Removal", name: "Brow Shaping Wax", variants: [{ label: "Cream", price: 100 }, { label: "Brazilian", price: 100 }, { label: "Lipo", price: 100 }] },
+    { cat: "Hair Removal", name: "Upper Lip Wax", variants: [{ label: "Cream", price: 50 }, { label: "Brazilian", price: 80 }, { label: "Lipo", price: 100 }] },
+    { cat: "Hair Removal", name: "Chin Wax", variants: [{ label: "Cream", price: 50 }, { label: "Lipo", price: 80 }, { label: "Brazilian", price: 100 }] },
+    { cat: "Hair Removal", name: "Full Face Wax", variants: [{ label: "Cream", price: 150 }, { label: "Lipo", price: 200 }, { label: "Brazilian", price: 250 }] },
+    { cat: "Hair Removal", name: "Under Arms Wax", variants: [{ label: "Cream", price: 100 }, { label: "Brazilian", price: 150 }, { label: "Lipo", price: 200 }] },
+    { cat: "Hair Removal", name: "Full Arms Wax", variants: [{ label: "Cream", price: 250 }, { label: "Brazilian", price: 450 }, { label: "Lipo", price: 500 }] },
+    { cat: "Hair Removal", name: "Half Legs Wax", variants: [{ label: "Cream", price: 250 }, { label: "Brazilian", price: 450 }, { label: "Lipo", price: 500 }] },
+    { cat: "Hair Removal", name: "Full Legs Wax", variants: [{ label: "Cream", price: 450 }, { label: "Brazilian", price: 650 }, { label: "Lipo", price: 700 }] },
+    { cat: "Hair Removal", name: "Full Body Wax", variants: [{ label: "Cream", price: 2000 }, { label: "Brazilian", price: 3000 }, { label: "Lipo", price: 4000 }] },
+    { cat: "Hair Ritual & Cuts", name: "Shampoo + Conditioner + Blast Dry", variants: [{ label: "Standard", price: 300 }] },
+    { cat: "Hair Ritual & Cuts", name: "Shampoo + Conditioner + Blow Dry", variants: [{ label: "Standard", price: 500 }] },
+    { cat: "Hair Ritual & Cuts", name: "Front Hair Cut", variants: [{ label: "₹100", price: 100 }, { label: "₹150", price: 150 }] },
+    { cat: "Hair Ritual & Cuts", name: "Basic Hair Cut", variants: [{ label: "₹300", price: 300 }, { label: "₹500", price: 500 }] },
+    { cat: "Hair Ritual & Cuts", name: "Advance Hair Cut", variants: [{ label: "₹600", price: 600 }, { label: "₹800", price: 800 }] },
+    { cat: "Hair Care Ritual", name: "Nourishing Hair Spa", variants: [{ label: "Standard", price: 600 }] },
+    { cat: "Hair Care Ritual", name: "Keratin Hair Spa", variants: [{ label: "Standard", price: 1300 }] },
+    { cat: "Hair Care Ritual", name: "Advance Hairfall Defense Scalp Spa Ritual", variants: [{ label: "Standard", price: 2000 }] },
+    { cat: "Hair Care Ritual", name: "Advance Dandruff Defense Scalp Spa Ritual", variants: [{ label: "Standard", price: 2000 }] },
+    { cat: "Hair Care Ritual", name: "Advance Hydro Collagen Hair Spa Ritual", variants: [{ label: "Standard", price: 2500 }] },
+    { cat: "Clean-Up & Facial", name: "Earth Glow Clean-up Ritual", variants: [{ label: "Standard", price: 500 }] },
+    { cat: "Clean-Up & Facial", name: "D-tan Clean-up Ritual", variants: [{ label: "Standard", price: 1000 }] },
+    { cat: "Clean-Up & Facial", name: "Earth Glow Facial Ritual", variants: [{ label: "Standard", price: 1300 }] },
+    { cat: "Clean-Up & Facial", name: "Korean Glass Glow Facial Ritual", variants: [{ label: "Standard", price: 2000 }] },
+    { cat: "Clean-Up & Facial", name: "Advance VC Glow Facial Ritual", variants: [{ label: "Standard", price: 2500 }] },
+    { cat: "Clean-Up & Facial", name: "Bridal Radiant Glow Facial Ritual", variants: [{ label: "Standard", price: 3500 }] },
+    { cat: "Clean-Up & Facial", name: "Add On: Earth D-Tan (Facial)", variants: [{ label: "Standard", price: 300 }] },
+    { cat: "Clean-Up & Facial", name: "Add On: O3+ D-Tan (Facial)", variants: [{ label: "Standard", price: 400 }] },
+    { cat: "Clean-Up & Facial", name: "Add On: Hydra Machine", variants: [{ label: "Standard", price: 700 }] },
+    { cat: "Mani / Pedi & Body", name: "Earth Ritual", variants: [{ label: "Manicure", price: 500 }, { label: "Pedicure", price: 500 }] },
+    { cat: "Mani / Pedi & Body", name: "D-Tan Ritual", variants: [{ label: "Manicure", price: 800 }, { label: "Pedicure", price: 800 }] },
+    { cat: "Mani / Pedi & Body", name: "The Lux Ritual Spa", variants: [{ label: "Manicure", price: 1000 }, { label: "Pedicure", price: 1000 }] },
+    { cat: "Mani / Pedi & Body", name: "Add On: Earth D-tan (Mani/Pedi)", variants: [{ label: "Standard", price: 500 }] },
+    { cat: "Mani / Pedi & Body", name: "Add On: O3+ D-tan (Mani/Pedi)", variants: [{ label: "Standard", price: 600 }] },
+    { cat: "Mani / Pedi & Body", name: "Body Scrubbing & Polishing Ritual", variants: [{ label: "Standard", price: 3000 }] },
+    { cat: "Wellness Massage", name: "Head Relaxation Massage", variants: [{ label: "15 Min", price: 500 }, { label: "30 Min", price: 700 }] },
+    { cat: "Wellness Massage", name: "Neck & Shoulder Massage", variants: [{ label: "15 Min", price: 400 }, { label: "30 Min", price: 600 }] },
+    { cat: "Wellness Massage", name: "Back Massage", variants: [{ label: "15 Min", price: 500 }, { label: "30 Min", price: 800 }] },
+    { cat: "Wellness Massage", name: "Hand/Foot Relaxation Massage", variants: [{ label: "15 Min", price: 500 }, { label: "30 Min", price: 800 }] },
+    { cat: "Wellness Massage", name: "Body Massage", variants: [{ label: "45 Min", price: 1500 }, { label: "60 Min", price: 1700 }] },
+    { cat: "Korean Spa Ritual", name: "Korean Hair Spa Ritual", variants: [{ label: "Standard", price: 3000 }] },
+    { cat: "Korean Spa Ritual", name: "Korean Scalp & Hair Spa Ritual", variants: [{ label: "Standard", price: 5000 }] }
+  ];
+
+  let pickerSelected = new Set();
+  let pickerVariantIdx = {};
+  let billItems = [];
+  let appointments = JSON.parse(localStorage.getItem("mp_appointments") || "[]");
+  let bills = JSON.parse(localStorage.getItem("mp_bills") || "[]");
+
+  function cleanPhone(p) { return String(p || "").replace(/\D/g, "").slice(-10); }
+  function waUrl(phone, text) {
+    const num = cleanPhone(phone);
+    return `https://wa.me/91${num}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+  }
+  function todayStr() { return new Date().toISOString().split("T")[0]; }
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll("main > div[id^='tab-']").forEach(el => el.classList.add("hidden"));
+    document.getElementById("tab-" + tab).classList.remove("hidden");
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    else document.getElementById("nav-" + tab)?.classList.add("active");
+    renderConfirmed();
+  }
+
+  function renderConfirmed() {
+    appointments = JSON.parse(localStorage.getItem("mp_appointments") || "[]");
+    const list = appointments.filter(a => a.status === "Confirmed" || a.status === "Completed");
+    document.getElementById("confirmedTable").innerHTML = list.length ? list.map(a => {
+      const p = cleanPhone(a.phone);
+      const cls = a.status === "Completed" ? "badge-done" : "badge-confirmed";
+      return `
+        <tr>
+          <td><strong>${a.date}</strong><br><small>${a.slot}</small></td>
+          <td><strong>${a.name}</strong><br><small>${p ? '+91 ' + p : '-'}</small></td>
+          <td>${a.service}</td>
+          <td>${a.persons || 1}</td>
+          <td><span class="badge ${cls}">${a.status}</span></td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-primary btn-sm" onclick="billFromAppt(${a.id})">Bill</button>
+            ${a.status !== "Completed" ? `<button class="btn btn-outline btn-sm" onclick="markCompleted(${a.id})">Done</button>` : ""}
+          </td>
+        </tr>`;
+    }).join("") : `<tr><td colspan="6" style="color:var(--muted);">No confirmed appointments yet.</td></tr>`;
+  }
+
+  function markCompleted(id) {
+    appointments = JSON.parse(localStorage.getItem("mp_appointments") || "[]");
+    const a = appointments.find(x => x.id === id);
+    if (a) a.status = "Completed";
+    localStorage.setItem("mp_appointments", JSON.stringify(appointments));
+    renderConfirmed();
+  }
+
+  function billFromAppt(id) {
+    appointments = JSON.parse(localStorage.getItem("mp_appointments") || "[]");
+    const a = appointments.find(x => x.id === id);
+    if (!a) return;
+    document.getElementById("billClientName").value = a.name || "";
+    document.getElementById("billClientPhone").value = cleanPhone(a.phone);
+    document.getElementById("billDiscount").value = 0;
+    document.getElementById("billOfferUsed").value = "";
+    const names = String(a.service || "").split(",").map(s => s.trim()).filter(Boolean);
+    billItems = names.map(n => {
+      const match = SERVICES.find(s => s.name.toLowerCase() === n.toLowerCase());
+      return { name: n, price: match ? match.variants[0].price : 0 };
+    });
+    switchTab("billing");
+    renderBillPreview();
+  }
+
+  function renderServicePicker() {
+    const q = (document.getElementById("billServiceSearch")?.value || "").trim().toLowerCase();
+    const box = document.getElementById("servicePickerBox");
+    const filtered = SERVICES.map((s, idx) => ({ ...s, idx })).filter(s =>
+      !q || s.name.toLowerCase().includes(q) || s.cat.toLowerCase().includes(q)
+    );
+    box.innerHTML = filtered.map(s => {
+      const checked = pickerSelected.has(s.idx);
+      const activeV = pickerVariantIdx[s.idx] || 0;
+      const variantsHtml = s.variants.length > 1
+        ? `<div class="variant-pills">${s.variants.map((v, vi) =>
+            `<button type="button" class="variant-btn ${vi === activeV ? 'active' : ''}" onclick="setPickerVariant(${s.idx}, ${vi})">${v.label}: ₹${v.price}</button>`
+          ).join("")}</div>`
+        : `<span style="font-weight:700; color:var(--primary-dark);">₹${s.variants[0].price}</span>`;
+      return `
+        <div class="picker-item">
+          <label class="picker-left" style="margin-bottom:0;">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="togglePickerItem(${s.idx}, this.checked)" />
+            <div><div class="picker-cat">${s.cat}</div><div style="font-weight:600;">${s.name}</div></div>
+          </label>
+          ${variantsHtml}
+        </div>`;
+    }).join("");
+    document.getElementById("pickerSelectedCount").textContent = pickerSelected.size;
+  }
+
+  function togglePickerItem(idx, checked) {
+    if (checked) pickerSelected.add(idx); else pickerSelected.delete(idx);
+    document.getElementById("pickerSelectedCount").textContent = pickerSelected.size;
+  }
+  function setPickerVariant(idx, vIdx) {
+    pickerVariantIdx[idx] = vIdx; pickerSelected.add(idx); renderServicePicker();
+  }
+  function addSelectedPickerItems() {
+    if (!pickerSelected.size) return alert("Select at least one service.");
+    pickerSelected.forEach(idx => {
+      const s = SERVICES[idx];
+      const v = s.variants[pickerVariantIdx[idx] || 0] || s.variants[0];
+      billItems.push({ name: s.variants.length > 1 ? `${s.name} (${v.label})` : s.name, price: v.price });
+    });
+    pickerSelected.clear(); renderServicePicker(); renderBillPreview();
+  }
+  function addCustomBillItem() { billItems.push({ name: "Custom Service", price: 0 }); renderBillPreview(); }
+  function updateBillItem(i, f, v) { if (!billItems[i]) return; if (f === "price") billItems[i].price = Math.max(0, Number(v || 0)); else billItems[i].name = v; updateTotals(); }
+  function removeBillItem(i) { billItems.splice(i, 1); renderBillPreview(); }
+  function clearBill() { billItems = []; document.getElementById("billClientName").value = ""; document.getElementById("billClientPhone").value = ""; document.getElementById("billDiscount").value = 0; document.getElementById("billOfferUsed").value = ""; renderBillPreview(); }
+
+  function computePricing() {
+    const subtotal = billItems.reduce((sum, item) => sum + Number(item.price || 0), 0);
+    const offerText = (document.getElementById("billOfferUsed")?.value || "").trim();
+    const discRaw = (document.getElementById("billDiscount")?.value || "").trim();
+    const offerMatch = offerText.match(/(\d+(?:\.\d+)?)\s*%/);
+    const offerPct = offerMatch ? Math.min(100, Math.max(0, parseFloat(offerMatch[1]))) : 0;
+    const offerAmt = Math.round((subtotal * offerPct) / 100);
+    let discAmt = 0;
+    const discPctMatch = discRaw.match(/(\d+(?:\.\d+)?)\s*%/);
+    if (discPctMatch) discAmt = Math.round(((subtotal - offerAmt) * Math.min(100, Math.max(0, parseFloat(discPctMatch[1])))) / 100);
+    else discAmt = Math.max(0, parseFloat(discRaw) || 0);
+    const total = Math.max(0, subtotal - offerAmt - discAmt);
+    return { subtotal, offerText, offerAmt, discAmt, total };
+  }
+
+  function updateTotals() {
+    const p = computePricing();
+    document.getElementById("billSubtotalText").textContent = "₹" + p.subtotal;
+    document.getElementById("billTotalText").textContent = "₹" + p.total;
+  }
+
+  function renderBillPreview() {
+    const el = document.getElementById("billItemsList");
+    el.innerHTML = billItems.length ? billItems.map((item, i) => `
+      <div class="bill-row">
+        <input type="text" value="${item.name.replace(/"/g, '&quot;')}" oninput="updateBillItem(${i}, 'name', this.value)" />
+        <input type="number" min="0" value="${item.price}" oninput="updateBillItem(${i}, 'price', this.value)" />
+        <button class="btn btn-danger" style="padding:7px 0;" onclick="removeBillItem(${i})">×</button>
+      </div>
+    `).join("") : `<p class="section-sub">No services added yet.</p>`;
+    updateTotals();
+  }
+
+  async function saveAndSendPDF() {
+    const name = document.getElementById("billClientName").value.trim() || "Walk-in Guest";
+    const phone = cleanPhone(document.getElementById("billClientPhone").value);
+    if (!billItems.length) return alert("Please add at least one service.");
+    const p = computePricing();
+    const mode = document.getElementById("billPayMode").value;
+    const dateStr = todayStr();
+    const timeStr = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+
+    bills = JSON.parse(localStorage.getItem("mp_bills") || "[]");
+    bills.unshift({
+      id: Date.now(), name, phone, date: dateStr, time: timeStr,
+      offerUsed: p.offerText, items: billItems.map(i => `${i.name} (₹${i.price})`),
+      rawItems: billItems, subtotal: p.subtotal, discount: p.offerAmt + p.discAmt, total: p.total, mode
+    });
+    localStorage.setItem("mp_bills", JSON.stringify(bills));
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    doc.setFillColor(63, 28, 35); doc.rect(0, 0, 210, 38, "F");
+    doc.setTextColor(255, 255, 255); doc.setFont("times", "bold"); doc.setFontSize(22);
+    doc.text("MANSI PATEL", 105, 16, { align: "center" });
+    doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(243, 220, 194);
+    doc.text("MAKEUP STUDIO & SALON  |  INVOICE", 105, 25, { align: "center" });
+    doc.setTextColor(36, 25, 27); doc.setFontSize(11);
+    doc.text(`Guest: ${name}  |  Date: ${dateStr}  |  Mode: ${mode}`, 16, 52);
+    doc.autoTable({
+      startY: 60, head: [["#", "Service", "Amount"]],
+      body: billItems.map((it, i) => [String(i + 1), it.name, `Rs. ${it.price}`]),
+      theme: "grid", headStyles: { fillColor: [94, 44, 53] }
+    });
+    const y = doc.lastAutoTable.finalY + 10;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(13);
+    doc.text(`Total Paid: Rs. ${p.total}`, 194, y, { align: "right" });
+    const filename = `invoice_${name.replace(/[^a-z0-9]/gi, "_").toLowerCase()}_${dateStr}.pdf`;
+    doc.save(filename);
+
+    const msg = `Dear ${name},\n\nThank you for choosing Mansi Patel Makeup Studio & Salon. Please find your invoice dated ${dateStr} for Rs. ${p.total} attached.\n\nWe truly appreciate your visit and look forward to welcoming you again soon.`;
+    if (phone) window.open(waUrl(phone, msg), "_blank");
+    clearBill();
+    renderConfirmed();
+  }
+
+  // --- Long Beep Alert for Confirmed Appointments ---
+  let soundAlertEnabled = localStorage.getItem("mp_staff_sound") !== "off";
+  let seenConfirmedIds = new Set(
+    JSON.parse(localStorage.getItem("mp_appointments") || "[]")
+      .filter(a => a.status === "Confirmed")
+      .map(a => a.id)
+  );
+
+  function updateSoundBtn() {
+    document.getElementById("soundToggleBtn").textContent = soundAlertEnabled ? "🔔 Sound: ON" : "🔕 Sound: OFF";
+  }
+  function toggleSoundAlert() {
+    soundAlertEnabled = !soundAlertEnabled;
+    localStorage.setItem("mp_staff_sound", soundAlertEnabled ? "on" : "off");
+    updateSoundBtn();
+    if (soundAlertEnabled) {
+      if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
+      playLongBeep();
+    }
+  }
+  function playLongBeep() {
+    if (!soundAlertEnabled) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      [{ start: 0, dur: 1.1, freq: 880 }, { start: 1.25, dur: 0.75, freq: 1046 }].forEach(t => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(t.freq, now + t.start);
+        gain.gain.setValueAtTime(0.001, now + t.start);
+        gain.gain.exponentialRampToValueAtTime(0.35, now + t.start + 0.05);
+        gain.gain.setValueAtTime(0.35, now + t.start + t.dur - 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + t.start + t.dur);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now + t.start); osc.stop(now + t.start + t.dur);
+      });
+    } catch (e) {}
+  }
+  function testBeepAlert() {
+    const prev = soundAlertEnabled; soundAlertEnabled = true; playLongBeep(); soundAlertEnabled = prev;
+    if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
+  }
+  function checkConfirmedAlerts() {
+    const latest = JSON.parse(localStorage.getItem("mp_appointments") || "[]");
+    const confirmed = latest.filter(a => a.status === "Confirmed");
+    const newlyConfirmed = confirmed.filter(a => !seenConfirmedIds.has(a.id));
+    if (newlyConfirmed.length > 0) {
+      newlyConfirmed.forEach(a => seenConfirmedIds.add(a.id));
+      renderConfirmed();
+      const top = newlyConfirmed[0];
+      document.getElementById("confirmToastBody").innerHTML = `<strong>${top.name}</strong><br>${top.service}<br><small>${top.date} at ${top.slot}</small>`;
+      document.getElementById("confirmToast").classList.remove("hidden");
+      playLongBeep();
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("Confirmed Appointment - Mansi Patel Studio", {
+          body: `${top.name} (${top.date} at ${top.slot})`
+        });
+      }
+    }
+  }
+  function viewConfirmedList() { document.getElementById("confirmToast").classList.add("hidden"); switchTab("confirmed"); }
+  function dismissToast() { document.getElementById("confirmToast").classList.add("hidden"); }
+
+  window.addEventListener("storage", (e) => { if (e.key === "mp_appointments") checkConfirmedAlerts(); });
+  setInterval(checkConfirmedAlerts, 3000);
+  updateSoundBtn();
+  renderServicePicker();
+  renderBillPreview();
+  renderConfirmed();
+</script>
+</body>
+</html>
