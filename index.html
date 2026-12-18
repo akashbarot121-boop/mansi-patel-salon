@@ -631,7 +631,6 @@
   // ========================================================
   // STUDIO OFFER SETTINGS (Turn Offer ON/OFF or change % here)
   // ========================================================
-  // Reads active offer & festival theme saved from Studio Admin (admin.html)
   const DEFAULT_OFFER = {
     enabled: false,
     theme: "classic",
@@ -752,7 +751,38 @@
   }
 
   function todayStr() {
-    return new Date().toISOString().split("T")[0];
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function formatDisplayDate(ymd) {
+    if (!ymd) return "";
+    const parts = String(ymd).split("-");
+    if (parts.length !== 3) return ymd;
+    return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  }
+
+  function slotToMinutes(slotStr) {
+    const m = String(slotStr || "").trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    if (!m) return null;
+    let h = parseInt(m[1], 10);
+    const min = parseInt(m[2], 10);
+    const mer = m[3].toUpperCase();
+    if (mer === "PM" && h !== 12) h += 12;
+    if (mer === "AM" && h === 12) h = 0;
+    return h * 60 + min;
+  }
+
+  function isSlotPastToday(slotStr, dateYmd) {
+    if (dateYmd !== todayStr()) return false;
+    const slotMins = slotToMinutes(slotStr);
+    if (slotMins === null) return false;
+    const now = new Date();
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+    return slotMins <= nowMins;
   }
 
   function renderCategories() {
@@ -881,7 +911,17 @@
       .filter(a => a.date === date && a.status !== "Cancelled")
       .map(a => a.slot);
 
-    document.getElementById("slotsGrid").innerHTML = TIME_SLOTS.map(slot => {
+    const visibleSlots = TIME_SLOTS.filter(slot => !isSlotPastToday(slot, date));
+    if (selectedSlot && isSlotPastToday(selectedSlot, date)) {
+      selectedSlot = null;
+    }
+
+    if (!visibleSlots.length) {
+      document.getElementById("slotsGrid").innerHTML = `<div style="grid-column:1/-1; font-size:0.86rem; color:var(--muted); padding:10px 0;">No remaining slots for today (${formatDisplayDate(date)}). Please select another date.</div>`;
+      return;
+    }
+
+    document.getElementById("slotsGrid").innerHTML = visibleSlots.map(slot => {
       const isBooked = bookedSlots.includes(slot);
       const isSel = selectedSlot === slot && !isBooked;
       return `<button type="button" class="slot-btn ${isSel ? 'selected' : ''}" ${isBooked ? 'disabled' : ''} onclick="selectSlot('${slot}')">${isBooked ? slot + ' • Booked' : slot}</button>`;
@@ -910,7 +950,7 @@
     document.getElementById("liveSummary").innerHTML = `
       <strong>Selected Services (${items.length}):</strong>
       <div class="selected-chips">${chips}</div>
-      <strong>Date &amp; Time:</strong> ${date} — ${selectedSlot || "Not selected"} &nbsp;|&nbsp;
+      <strong>Date &amp; Time:</strong> ${formatDisplayDate(date)} — ${selectedSlot || "Not selected"} &nbsp;|&nbsp;
       <strong>Guests:</strong> ${pLabel} &nbsp;|&nbsp;
       <strong>Estimated Total:</strong> ${totalHtml}
     `;
@@ -996,7 +1036,7 @@
       <div class="ty-row"><span>Guest Name</span><strong>${name}</strong></div>
       <div class="ty-row"><span>Mobile Number</span><strong>${phone}</strong></div>
       <div class="ty-row"><span>Services</span><strong>${serviceNames}</strong></div>
-      <div class="ty-row"><span>Date &amp; Time</span><strong>${date} at ${selectedSlot}</strong></div>
+      <div class="ty-row"><span>Date &amp; Time</span><strong>${formatDisplayDate(date)} at ${selectedSlot}</strong></div>
       <div class="ty-row"><span>Guests</span><strong>${pLabel}</strong></div>
       ${offerNote ? `<div class="ty-row"><span>Offer Applied</span><strong>${offerNote}</strong></div>` : ""}
       <div class="ty-row"><span>Estimated Total</span><strong>₹${finalTotal}</strong></div>
@@ -1026,7 +1066,6 @@
     document.getElementById("services-section").scrollIntoView({ behavior: "smooth" });
   }
 
-
   window.addEventListener("storage", (e) => {
     if (e.key === "mp_active_offer") {
       renderOfferBanners();
@@ -1035,7 +1074,9 @@
       updateSummary();
     }
   });
-  document.getElementById("bookDate").value = todayStr();
+  const bookDateEl = document.getElementById("bookDate");
+  bookDateEl.min = todayStr();
+  bookDateEl.value = todayStr();
   renderOfferBanners();
   renderCategories();
   renderServices();
