@@ -569,12 +569,12 @@
 
         <div class="grid-3" style="gap:10px;">
           <div>
-            <label>Discount (₹)</label>
-            <input type="number" id="billDiscount" value="0" min="0" oninput="renderBillPreview()" />
+            <label>Discount (₹ or %)</label>
+            <input type="text" id="billDiscount" value="0" placeholder="e.g. 200 or 10%" oninput="renderBillPreview()" />
           </div>
           <div>
-            <label>Offer Used (Optional)</label>
-            <input type="text" id="billOfferUsed" placeholder="e.g. Festive 15% OFF" />
+            <label>Offer Used (Auto-cuts %)</label>
+            <input type="text" id="billOfferUsed" placeholder="e.g. Festive 15% OFF" oninput="renderBillPreview()" />
           </div>
           <div>
             <label>Payment Mode</label>
@@ -596,12 +596,20 @@
           <span>Subtotal</span>
           <span id="billSubtotalText">₹0</span>
         </div>
-        <div style="display:flex; justify-content:space-between; font-weight:700; font-size:1.2rem; color:var(--primary-dark); margin-bottom:14px;">
+        <div id="billOfferRow" class="hidden" style="display:flex; justify-content:space-between; font-size:0.88rem; color:var(--success); margin-bottom:4px;">
+          <span id="billOfferLabel">Offer</span>
+          <span id="billOfferAmt">- ₹0</span>
+        </div>
+        <div id="billDiscRow" class="hidden" style="display:flex; justify-content:space-between; font-size:0.88rem; color:var(--success); margin-bottom:4px;">
+          <span id="billDiscLabel">Discount</span>
+          <span id="billDiscAmt">- ₹0</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-weight:700; font-size:1.2rem; color:var(--primary-dark); margin-top:6px; margin-bottom:14px;">
           <span>Total Payable</span>
           <span id="billTotalText">₹0</span>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn btn-primary" style="flex:1;" onclick="saveAndGeneratePDF(true)">Share PDF</button>
+          <button class="btn btn-primary" style="flex:1;" onclick="saveAndGeneratePDF(true)">Send PDF</button>
         </div>
         <p style="font-size:0.76rem; color:var(--muted); margin-top:8px;">*Clicking Share PDF saves the invoice, attaches the PDF (on supported mobile browsers) or downloads it, and opens WhatsApp directly to the guest's number with a polite thank-you message.</p>
       </div>
@@ -959,12 +967,61 @@
     renderBillPreview();
   }
 
-  function updateBillTotals() {
+  function computeBillPricing() {
     const subtotal = billItems.reduce((sum, item) => sum + Number(item.price || 0), 0);
-    const disc = Number(document.getElementById("billDiscount").value || 0);
-    const total = Math.max(0, subtotal - disc);
-    document.getElementById("billSubtotalText").textContent = "₹" + subtotal;
-    document.getElementById("billTotalText").textContent = "₹" + total;
+    const offerText = (document.getElementById("billOfferUsed")?.value || "").trim();
+    const discRaw = (document.getElementById("billDiscount")?.value || "").trim();
+
+    // Extract percentage from Offer Used (e.g., "Festive 15% OFF" -> 15%)
+    let offerPct = 0;
+    const offerMatch = offerText.match(/(\d+(?:\.\d+)?)\s*%/);
+    if (offerMatch) offerPct = Math.min(100, Math.max(0, parseFloat(offerMatch[1])));
+    const offerAmt = Math.round((subtotal * offerPct) / 100);
+
+    // Discount can be flat ₹ (e.g., "200") or percentage (e.g., "10%")
+    let discAmt = 0;
+    let discLabel = "Discount";
+    const discPctMatch = discRaw.match(/(\d+(?:\.\d+)?)\s*%/);
+    if (discPctMatch) {
+      const pct = Math.min(100, Math.max(0, parseFloat(discPctMatch[1])));
+      discAmt = Math.round(((subtotal - offerAmt) * pct) / 100);
+      discLabel = `Discount (${pct}%)`;
+    } else {
+      discAmt = Math.max(0, parseFloat(discRaw) || 0);
+      if (discAmt > 0) discLabel = `Discount (₹${discAmt})`;
+    }
+
+    const totalDiscount = offerAmt + discAmt;
+    const total = Math.max(0, subtotal - totalDiscount);
+    return { subtotal, offerText, offerPct, offerAmt, discRaw, discAmt, discLabel, totalDiscount, total };
+  }
+
+  function updateBillTotals() {
+    const p = computeBillPricing();
+    document.getElementById("billSubtotalText").textContent = "₹" + p.subtotal;
+    document.getElementById("billTotalText").textContent = "₹" + p.total;
+
+    const offerRow = document.getElementById("billOfferRow");
+    if (offerRow) {
+      if (p.offerAmt > 0) {
+        offerRow.classList.remove("hidden");
+        document.getElementById("billOfferLabel").textContent = p.offerText ? `${p.offerText}` : `Offer (${p.offerPct}%)`;
+        document.getElementById("billOfferAmt").textContent = "- ₹" + p.offerAmt;
+      } else {
+        offerRow.classList.add("hidden");
+      }
+    }
+
+    const discRow = document.getElementById("billDiscRow");
+    if (discRow) {
+      if (p.discAmt > 0) {
+        discRow.classList.remove("hidden");
+        document.getElementById("billDiscLabel").textContent = p.discLabel;
+        document.getElementById("billDiscAmt").textContent = "- ₹" + p.discAmt;
+      } else {
+        discRow.classList.add("hidden");
+      }
+    }
   }
 
   function renderBillPreview() {
@@ -988,11 +1045,12 @@
     const phone = cleanPhone(document.getElementById("billClientPhone").value);
     if (!billItems.length) return alert("Please add at least one service.");
 
-    const subtotal = billItems.reduce((sum, item) => sum + Number(item.price || 0), 0);
-    const disc = Number(document.getElementById("billDiscount").value || 0);
-    const total = Math.max(0, subtotal - disc);
+    const p = computeBillPricing();
+    const subtotal = p.subtotal;
+    const disc = p.totalDiscount;
+    const total = p.total;
     const mode = document.getElementById("billPayMode").value;
-    const offerUsed = (document.getElementById("billOfferUsed")?.value || "").trim();
+    const offerUsed = p.offerText;
     const dateStr = todayStr();
     const timeStr = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
 
@@ -1003,6 +1061,9 @@
       date: dateStr,
       time: timeStr,
       offerUsed,
+      offerAmt: p.offerAmt,
+      manualDiscAmt: p.discAmt,
+      manualDiscLabel: p.discLabel,
       items: billItems.map(i => `${i.name} (₹${i.price})`),
       rawItems: billItems.map(i => ({ name: i.name, price: Number(i.price || 0) })),
       subtotal,
@@ -1050,27 +1111,37 @@
       columnStyles: { 0: { cellWidth: 14 }, 2: { cellWidth: 38, halign: "right" } }
     });
 
-    const finalY = doc.lastAutoTable.finalY + 10;
+    let y = doc.lastAutoTable.finalY + 10;
     doc.setFontSize(11);
-    doc.text(`Subtotal:`, 140, finalY);
-    doc.text(`Rs. ${subtotal}`, 194, finalY, { align: "right" });
+    doc.text(`Subtotal:`, 132, y);
+    doc.text(`Rs. ${subtotal}`, 194, y, { align: "right" });
 
-    doc.text(`Discount:`, 140, finalY + 7);
-    doc.text(`- Rs. ${disc}`, 194, finalY + 7, { align: "right" });
+    if (p.offerAmt > 0) {
+      y += 7;
+      doc.setTextColor(31, 107, 82);
+      doc.text(`${p.offerText || ('Offer ' + p.offerPct + '%')}:`, 132, y);
+      doc.text(`- Rs. ${p.offerAmt}`, 194, y, { align: "right" });
+    }
+    if (p.discAmt > 0) {
+      y += 7;
+      doc.setTextColor(31, 107, 82);
+      doc.text(`${p.discLabel}:`, 132, y);
+      doc.text(`- Rs. ${p.discAmt}`, 194, y, { align: "right" });
+    }
 
     doc.setDrawColor(198, 156, 109);
-    doc.line(138, finalY + 11, 194, finalY + 11);
+    doc.line(130, y + 4, 194, y + 4);
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(13);
     doc.setTextColor(63, 28, 35);
-    doc.text(`Total Paid:`, 140, finalY + 19);
-    doc.text(`Rs. ${total}`, 194, finalY + 19, { align: "right" });
+    doc.text(`Total Paid:`, 132, y + 12);
+    doc.text(`Rs. ${total}`, 194, y + 12, { align: "right" });
 
     doc.setFont("helvetica", "italic");
     doc.setFontSize(9);
     doc.setTextColor(110, 90, 93);
-    doc.text("Thank you for visiting Mansi Patel Makeup Studio & Salon!", 105, finalY + 34, { align: "center" });
+    doc.text("Thank you for visiting Mansi Patel Makeup Studio & Salon!", 105, y + 26, { align: "center" });
 
     const safeName = name.replace(/[^a-z0-9]/gi, "_").toLowerCase();
     const filename = `invoice_${safeName}_${dateStr}.pdf`;
