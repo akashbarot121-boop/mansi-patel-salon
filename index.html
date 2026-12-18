@@ -1082,5 +1082,44 @@
   renderServices();
   renderSlots();
 </script>
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+  import {
+    getFirestore, collection, addDoc, getDocs, query, where, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyC32jHtfOqL8e2w68X2uAkxCFAZHJKz_Yo",
+    authDomain: "mansi-patel-salon.firebaseapp.com",
+    projectId: "mansi-patel-salon",
+    storageBucket: "mansi-patel-salon.firebasestorage.app",
+    messagingSenderId: "953170948904",
+    appId: "1:953170948904:web:fc19ec5052ab515a5c961d",
+    measurementId: "G-EMJ7YFCPNC"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // Active festival / discount offer load karein
+  async function loadActiveOffers() {
+    const q = query(collection(db, "offers"), where("enabled", "==", true));
+    const snap = await getDocs(q);
+    const offers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    window.dispatchEvent(new CustomEvent("salon-offers-loaded", { detail: offers }));
+  }
+
+  // Booking save karein (status: "Booked")
+  window.saveBookingToFirebase = async function (bookingData) {
+    const docRef = await addDoc(collection(db, "appointments"), {
+      ...bookingData,
+      status: "Booked",
+      createdAt: serverTimestamp()
+    });
+    return docRef.id;
+  };
+
+  loadActiveOffers();
+</script>
 </body>
 </html>
