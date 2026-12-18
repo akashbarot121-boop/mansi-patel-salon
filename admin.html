@@ -7,6 +7,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- jsPDF for direct downloadable PDF invoice -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     :root {
       --bg: #f6efe6;
@@ -20,6 +23,7 @@
       --text: #24191b;
       --muted: #6e5a5d;
       --success: #1f6b52;
+      --wa: #1faa59;
       --danger: #b93843;
       --shadow-sm: 0 6px 20px rgba(63, 28, 35, 0.06);
       --shadow-lg: 0 22px 54px rgba(63, 28, 35, 0.12);
@@ -47,7 +51,6 @@
       letter-spacing: 0.4px;
     }
 
-    /* Header */
     header {
       position: sticky;
       top: 0;
@@ -58,7 +61,7 @@
       padding: 12px 20px;
     }
     .header-inner {
-      max-width: 1140px;
+      max-width: 1180px;
       margin: 0 auto;
       display: flex;
       align-items: center;
@@ -81,7 +84,7 @@
     }
 
     main {
-      max-width: 1140px;
+      max-width: 1180px;
       margin: 22px auto;
       padding: 0 16px;
     }
@@ -176,9 +179,9 @@
       color: var(--muted);
       margin-bottom: 5px;
     }
-    input, select {
+    input, select, textarea {
       width: 100%;
-      padding: 11px 12px;
+      padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
       font-family: inherit;
@@ -187,21 +190,29 @@
       color: var(--text);
       margin-bottom: 12px;
     }
-    input:focus, select:focus {
+    textarea { resize: vertical; min-height: 76px; }
+    input:focus, select:focus, textarea:focus {
       outline: none;
       border-color: var(--gold-dark);
+    }
+    input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin: 0;
+      accent-color: var(--primary-dark);
+      cursor: pointer;
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
       border: none;
       border-radius: 10px;
-      padding: 11px 18px;
+      padding: 10px 16px;
       font-family: inherit;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
       transition: 0.2s;
@@ -211,9 +222,13 @@
       background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
       color: #fff;
       border: 1px solid var(--gold);
-      width: 100%;
     }
     .btn-primary:hover { transform: translateY(-1px); }
+    .btn-wa {
+      background: var(--wa);
+      color: #fff;
+    }
+    .btn-wa:hover { filter: brightness(0.95); }
     .btn-outline {
       background: #fff;
       border: 1px solid var(--border);
@@ -223,21 +238,32 @@
       background: #fbe9eb;
       color: var(--danger);
       padding: 6px 10px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
     }
-    .btn-sm { padding: 6px 12px; font-size: 0.78rem; }
+    .btn-sm { padding: 6px 10px; font-size: 0.76rem; }
 
     /* Tables */
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     th {
       font-size: 0.72rem;
       text-transform: uppercase;
       letter-spacing: 0.8px;
       color: var(--gold-dark);
       background: var(--surface-soft);
+      white-space: nowrap;
     }
+
+    .wa-link {
+      color: #15803d;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .wa-link:hover { text-decoration: underline; }
 
     .badge {
       display: inline-block;
@@ -247,7 +273,86 @@
       font-weight: 700;
     }
     .badge-booked { background: #eef6ff; color: #1d5ca8; }
+    .badge-confirmed { background: #fef3c7; color: #92400e; }
     .badge-done { background: #e8f7f1; color: var(--success); }
+
+    /* Multi-select Service Picker in Quick Bill */
+    .picker-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #fffdfb;
+      max-height: 290px;
+      overflow-y: auto;
+      padding: 8px;
+      margin-bottom: 12px;
+    }
+    .picker-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      border-bottom: 1px dashed rgba(198,156,109,0.28);
+      font-size: 0.85rem;
+    }
+    .picker-item:last-child { border-bottom: none; }
+    .picker-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      cursor: pointer;
+    }
+    .picker-cat {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--gold-dark);
+      font-weight: 700;
+    }
+    .variant-pills {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .variant-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--primary-dark);
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .variant-btn.active {
+      background: var(--primary-dark);
+      color: #fff;
+      border-color: var(--gold);
+    }
+
+    /* Bulk Offer Box */
+    .offer-box {
+      background: var(--surface-soft);
+      border: 1px solid rgba(198, 156, 109, 0.55);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .queue-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-top: 8px;
+      font-size: 0.85rem;
+      gap: 10px;
+    }
 
     /* PIN Lock Screen */
     #pinScreen {
@@ -274,6 +379,14 @@
       text-align: center;
     }
     .hidden { display: none !important; }
+    .bill-row {
+      display: grid;
+      grid-template-columns: 1fr 90px 36px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .bill-row input { margin-bottom: 0; padding: 8px 10px; font-size: 0.86rem; }
   </style>
 </head>
 <body>
@@ -284,7 +397,7 @@
     <h1 class="serif" style="color:var(--primary-dark); font-size:2.2rem; margin-bottom:4px;">Mansi Patel</h1>
     <p style="font-size:0.7rem; text-transform:uppercase; letter-spacing:2px; color:var(--gold-dark); font-weight:700; margin-bottom:22px;">Studio Admin Login</p>
     <input type="password" id="pinInput" placeholder="Enter PIN (Default: 1234)" maxlength="8" style="text-align:center; font-size:1.1rem; letter-spacing:4px;" onkeydown="if(event.key==='Enter') unlockAdmin()" />
-    <button class="btn btn-primary" onclick="unlockAdmin()">Unlock Dashboard</button>
+    <button class="btn btn-primary" style="width:100%;" onclick="unlockAdmin()">Unlock Dashboard</button>
     <p id="pinError" style="color:var(--danger); font-size:0.82rem; margin-top:10px;" class="hidden">Incorrect PIN. Please try again.</p>
   </div>
 </div>
@@ -304,10 +417,10 @@
 
 <main>
   <div class="admin-tabs">
-    <button class="tab-btn active" onclick="switchAdminTab('dashboard', this)">Dashboard</button>
-    <button class="tab-btn" onclick="switchAdminTab('appointments', this)">Appointments</button>
-    <button class="tab-btn" onclick="switchAdminTab('billing', this)">Quick Bill</button>
-    <button class="tab-btn" onclick="switchAdminTab('clients', this)">Clients &amp; Backup</button>
+    <button class="tab-btn active" id="nav-dashboard" onclick="switchAdminTab('dashboard', this)">Dashboard</button>
+    <button class="tab-btn" id="nav-appointments" onclick="switchAdminTab('appointments', this)">Appointments</button>
+    <button class="tab-btn" id="nav-billing" onclick="switchAdminTab('billing', this)">Quick Bill (PDF)</button>
+    <button class="tab-btn" id="nav-clients" onclick="switchAdminTab('clients', this)">Clients, Offers &amp; Backup</button>
   </div>
 
   <!-- Dashboard Tab -->
@@ -332,7 +445,7 @@
       <p class="section-sub">Share your client booking page link on Instagram or WhatsApp so guests can view open slots and book directly.</p>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
         <button class="btn btn-outline" onclick="copyBookingLink()">Copy Client Booking Link</button>
-        <a class="btn btn-primary" style="width:auto;" href="index.html" target="_blank">Open Client View</a>
+        <a class="btn btn-primary" href="index.html" target="_blank">Open Client View</a>
       </div>
     </div>
   </div>
@@ -341,18 +454,18 @@
   <div id="tab-appointments" class="hidden">
     <div class="card">
       <h3 class="section-title">All Appointments</h3>
-      <p class="section-sub">Cancelling an appointment immediately frees up that time slot for new bookings.</p>
+      <p class="section-sub">Confirm ya Cancel karne par client ko seedha WhatsApp message open ho jayega, aur <strong>Bill</strong> button se editable PDF bill khul jayega.</p>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>Date / Slot</th>
-              <th>Guest</th>
+              <th>Guest &amp; WhatsApp</th>
               <th>Services</th>
               <th>Guests</th>
               <th>Est. Total</th>
               <th>Status</th>
-              <th>Action</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody id="appointmentsTable"></tbody>
@@ -361,62 +474,100 @@
     </div>
   </div>
 
-  <!-- Quick Bill Tab -->
+  <!-- Quick Bill Tab (Search + Multi-Select + Price Variants + PDF) -->
   <div id="tab-billing" class="hidden">
     <div class="grid-2">
       <div class="card">
-        <h3 class="section-title">Generate Bill</h3>
-        <label>Guest Name</label>
-        <input type="text" id="billClientName" placeholder="e.g. Priya Patel" />
-        <label>WhatsApp Number (10 digits)</label>
-        <input type="tel" id="billClientPhone" placeholder="e.g. 9876543210" maxlength="10" />
-        <label>Add Service</label>
-        <div style="display:flex; gap:8px; margin-bottom:12px;">
-          <select id="billServiceSelect" style="margin-bottom:0;"></select>
-          <button class="btn btn-outline" onclick="addBillItem()">Add</button>
+        <h3 class="section-title">Build Invoice</h3>
+        <div class="grid-2" style="gap:10px;">
+          <div>
+            <label>Guest Name</label>
+            <input type="text" id="billClientName" placeholder="e.g. Priya Patel" />
+          </div>
+          <div>
+            <label>Mobile Number (10 digits)</label>
+            <input type="tel" id="billClientPhone" placeholder="e.g. 9876543210" maxlength="10" />
+          </div>
         </div>
-        <label>Discount (₹)</label>
-        <input type="number" id="billDiscount" value="0" min="0" oninput="renderBillPreview()" />
-        <label>Payment Mode</label>
-        <select id="billPayMode">
-          <option>UPI</option>
-          <option>Cash</option>
-          <option>Card</option>
-        </select>
+
+        <label>Search Service &amp; Select Multiple Items</label>
+        <input type="search" id="billServiceSearch" placeholder="🔍 Type service name (e.g. Wax, Spa, Facial, Brow)..." oninput="renderServicePicker()" style="margin-bottom:8px;" />
+
+        <div class="picker-box" id="servicePickerBox"></div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+          <button class="btn btn-primary" style="flex:1;" onclick="addSelectedPickerItems()">+ Add Selected (<span id="pickerSelectedCount">0</span>)</button>
+          <button class="btn btn-outline btn-sm" onclick="addCustomBillItem()">+ Custom Item</button>
+          <button class="btn btn-danger btn-sm" onclick="clearBill()">Clear Bill</button>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label>Discount (₹)</label>
+            <input type="number" id="billDiscount" value="0" min="0" oninput="renderBillPreview()" />
+          </div>
+          <div>
+            <label>Payment Mode</label>
+            <select id="billPayMode">
+              <option>UPI</option>
+              <option>Cash</option>
+              <option>Card</option>
+            </select>
+          </div>
+        </div>
       </div>
 
       <div class="card">
-        <h3 class="section-title">Invoice Preview</h3>
-        <div id="billItemsList" style="min-height:90px; font-size:0.9rem;"></div>
+        <h3 class="section-title">Editable Invoice Preview</h3>
+        <p class="section-sub" style="margin-bottom:10px;">Kisi bhi service ka naam ya price directly edit kar sakte hain, phir PDF download ya share karein.</p>
+        <div id="billItemsList" style="min-height:110px;"></div>
         <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
-        <div style="display:flex; justify-content:space-between; font-weight:700; font-size:1.15rem; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; font-size:0.9rem; color:var(--muted); margin-bottom:4px;">
+          <span>Subtotal</span>
+          <span id="billSubtotalText">₹0</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-weight:700; font-size:1.2rem; color:var(--primary-dark); margin-bottom:14px;">
           <span>Total Payable</span>
           <span id="billTotalText">₹0</span>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn btn-primary" style="flex:1;" onclick="saveAndShareBill()">Save &amp; Send WhatsApp</button>
-          <button class="btn btn-outline" onclick="window.print()">Print</button>
+          <button class="btn btn-primary" style="flex:1;" onclick="saveAndGeneratePDF(true)">Save &amp; Download / Share PDF</button>
+          <button class="btn btn-outline" onclick="saveAndGeneratePDF(false)">Download PDF Only</button>
         </div>
+        <p style="font-size:0.76rem; color:var(--muted); margin-top:8px;">*Mobile par Share menu se seedha WhatsApp mein PDF file attach hokar chali jayegi.</p>
       </div>
     </div>
   </div>
 
-  <!-- Clients & Backup Tab -->
+  <!-- Clients, Bulk Offer & Backup Tab -->
   <div id="tab-clients" class="hidden">
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
         <div>
-          <h3 class="section-title">Client Directory</h3>
-          <p class="section-sub" style="margin-bottom:0;">All guests from appointments and billing are automatically listed here.</p>
+          <h3 class="section-title">Clients, Offers &amp; Backup</h3>
+          <p class="section-sub" style="margin-bottom:0;">Number par click karke seedha WhatsApp kholein, ya multiple / all clients select karke offer bhejein.</p>
         </div>
         <button class="btn btn-outline" onclick="exportBackup()">Download JSON Backup</button>
       </div>
+
+      <div class="offer-box">
+        <label for="offerMsgText">Offer / Broadcast Message (Selected Clients ke liye)</label>
+        <textarea id="offerMsgText" placeholder="e.g. ✨ Special Festive Offer at Mansi Patel Makeup Studio & Salon! Book any Facial Ritual & get 15% OFF this week. Call/WhatsApp to book your slot!"></textarea>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <button class="btn btn-wa" onclick="prepareBulkOffer()">Send Offer to Selected Clients (<span id="selectedClientsCount">0</span>)</button>
+          <button class="btn btn-outline btn-sm" onclick="toggleSelectAllClients(true)">Select All</button>
+          <button class="btn btn-outline btn-sm" onclick="toggleSelectAllClients(false)">Clear Selection</button>
+        </div>
+        <div id="bulkOfferQueue" class="hidden" style="margin-top:12px;"></div>
+      </div>
+
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
+              <th style="width:42px;"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAllClients(this.checked)" /></th>
               <th>Guest Name</th>
-              <th>Mobile Number</th>
+              <th>Mobile Number (Click for WhatsApp)</th>
               <th>Total Visits</th>
             </tr>
           </thead>
@@ -452,73 +603,89 @@
     document.getElementById("pinScreen").classList.add("hidden");
   }
 
+  // Services with exact multiple price variants from MPMS&S.pdf
   const SERVICES = [
     // Face Essential
-    { cat: "Face Essential", name: "Brow Shaping", priceLabel: "₹50", price: 50 },
-    { cat: "Face Essential", name: "Upper Lip Threading", priceLabel: "₹20", price: 20 },
-    { cat: "Face Essential", name: "Chin Threading", priceLabel: "₹30", price: 30 },
-    { cat: "Face Essential", name: "Forehead Threading", priceLabel: "₹30", price: 30 },
-    { cat: "Face Essential", name: "Full Face Threading", priceLabel: "₹150", price: 150 },
+    { cat: "Face Essential", name: "Brow Shaping", variants: [{ label: "Standard", price: 50 }] },
+    { cat: "Face Essential", name: "Upper Lip Threading", variants: [{ label: "Standard", price: 20 }] },
+    { cat: "Face Essential", name: "Chin Threading", variants: [{ label: "Standard", price: 30 }] },
+    { cat: "Face Essential", name: "Forehead Threading", priceLabel: "₹30", variants: [{ label: "Standard", price: 30 }] },
+    { cat: "Face Essential", name: "Full Face Threading", variants: [{ label: "Standard", price: 150 }] },
 
     // Hair Removal (Cream / Brazilian / Lipo)
-    { cat: "Hair Removal", name: "Brow Shaping (Cream/Brazilian/Lipo)", priceLabel: "₹100", price: 100 },
-    { cat: "Hair Removal", name: "Upper Lip Wax (Cream / Brazilian / Lipo)", priceLabel: "₹50 / ₹80 / ₹100", price: 50 },
-    { cat: "Hair Removal", name: "Chin Wax (Cream / Lipo / Brazilian)", priceLabel: "₹50 / ₹80 / ₹100", price: 50 },
-    { cat: "Hair Removal", name: "Full Face Wax (Cream / Lipo / Brazilian)", priceLabel: "₹150 / ₹200 / ₹250", price: 150 },
-    { cat: "Hair Removal", name: "Under Arms Wax (Cream / Brazilian / Lipo)", priceLabel: "₹100 / ₹150 / ₹200", price: 100 },
-    { cat: "Hair Removal", name: "Full Arms Wax (Cream / Brazilian / Lipo)", priceLabel: "₹250 / ₹450 / ₹500", price: 250 },
-    { cat: "Hair Removal", name: "Half Legs Wax (Cream / Brazilian / Lipo)", priceLabel: "₹250 / ₹450 / ₹500", price: 250 },
-    { cat: "Hair Removal", name: "Full Legs Wax (Cream / Brazilian / Lipo)", priceLabel: "₹450 / ₹650 / ₹700", price: 450 },
-    { cat: "Hair Removal", name: "Full Body Wax (Cream / Brazilian / Lipo)", priceLabel: "₹2000 / ₹3000 / ₹4000", price: 2000 },
+    { cat: "Hair Removal", name: "Brow Shaping Wax", variants: [{ label: "Cream", price: 100 }, { label: "Brazilian", price: 100 }, { label: "Lipo", price: 100 }] },
+    { cat: "Hair Removal", name: "Upper Lip Wax", variants: [{ label: "Cream", price: 50 }, { label: "Brazilian", price: 80 }, { label: "Lipo", price: 100 }] },
+    { cat: "Hair Removal", name: "Chin Wax", variants: [{ label: "Cream", price: 50 }, { label: "Lipo", price: 80 }, { label: "Brazilian", price: 100 }] },
+    { cat: "Hair Removal", name: "Full Face Wax", variants: [{ label: "Cream", price: 150 }, { label: "Lipo", price: 200 }, { label: "Brazilian", price: 250 }] },
+    { cat: "Hair Removal", name: "Under Arms Wax", variants: [{ label: "Cream", price: 100 }, { label: "Brazilian", price: 150 }, { label: "Lipo", price: 200 }] },
+    { cat: "Hair Removal", name: "Full Arms Wax", variants: [{ label: "Cream", price: 250 }, { label: "Brazilian", price: 450 }, { label: "Lipo", price: 500 }] },
+    { cat: "Hair Removal", name: "Half Legs Wax", variants: [{ label: "Cream", price: 250 }, { label: "Brazilian", price: 450 }, { label: "Lipo", price: 500 }] },
+    { cat: "Hair Removal", name: "Full Legs Wax", variants: [{ label: "Cream", price: 450 }, { label: "Brazilian", price: 650 }, { label: "Lipo", price: 700 }] },
+    { cat: "Hair Removal", name: "Full Body Wax", variants: [{ label: "Cream", price: 2000 }, { label: "Brazilian", price: 3000 }, { label: "Lipo", price: 4000 }] },
 
-    // Hair Cleansing & Cuts
-    { cat: "Hair Ritual & Cuts", name: "Shampoo + Conditioner + Blast Dry", priceLabel: "₹300", price: 300 },
-    { cat: "Hair Ritual & Cuts", name: "Shampoo + Conditioner + Blow Dry", priceLabel: "₹500", price: 500 },
-    { cat: "Hair Ritual & Cuts", name: "Front Hair Cut", priceLabel: "₹100–₹150", price: 100 },
-    { cat: "Hair Ritual & Cuts", name: "Basic Hair Cut", priceLabel: "₹300–₹500", price: 300 },
-    { cat: "Hair Ritual & Cuts", name: "Advance Hair Cut", priceLabel: "₹600–₹800", price: 600 },
+    // Hair Ritual & Cuts
+    { cat: "Hair Ritual & Cuts", name: "Shampoo + Conditioner + Blast Dry", variants: [{ label: "Standard", price: 300 }] },
+    { cat: "Hair Ritual & Cuts", name: "Shampoo + Conditioner + Blow Dry", variants: [{ label: "Standard", price: 500 }] },
+    { cat: "Hair Ritual & Cuts", name: "Front Hair Cut", variants: [{ label: "₹100", price: 100 }, { label: "₹150", price: 150 }] },
+    { cat: "Hair Ritual & Cuts", name: "Basic Hair Cut", variants: [{ label: "₹300", price: 300 }, { label: "₹500", price: 500 }] },
+    { cat: "Hair Ritual & Cuts", name: "Advance Hair Cut", variants: [{ label: "₹600", price: 600 }, { label: "₹800", price: 800 }] },
 
     // Hair Care Ritual
-    { cat: "Hair Care Ritual", name: "Nourishing Hair Spa", priceLabel: "₹600", price: 600 },
-    { cat: "Hair Care Ritual", name: "Keratin Hair Spa", priceLabel: "₹1300", price: 1300 },
-    { cat: "Hair Care Ritual", name: "Advance Hairfall Defense Scalp Spa Ritual", priceLabel: "₹2000", price: 2000 },
-    { cat: "Hair Care Ritual", name: "Advance Dandruff Defense Scalp Spa Ritual", priceLabel: "₹2000", price: 2000 },
-    { cat: "Hair Care Ritual", name: "Advance Hydro Collagen Hair Spa Ritual", priceLabel: "₹2500", price: 2500 },
+    { cat: "Hair Care Ritual", name: "Nourishing Hair Spa", variants: [{ label: "Standard", price: 600 }] },
+    { cat: "Hair Care Ritual", name: "Keratin Hair Spa", variants: [{ label: "Standard", price: 1300 }] },
+    { cat: "Hair Care Ritual", name: "Advance Hairfall Defense Scalp Spa Ritual", variants: [{ label: "Standard", price: 2000 }] },
+    { cat: "Hair Care Ritual", name: "Advance Dandruff Defense Scalp Spa Ritual", variants: [{ label: "Standard", price: 2000 }] },
+    { cat: "Hair Care Ritual", name: "Advance Hydro Collagen Hair Spa Ritual", variants: [{ label: "Standard", price: 2500 }] },
 
-    // Clean-Up & Facial Ritual
-    { cat: "Clean-Up & Facial", name: "Earth Glow Clean-up Ritual", priceLabel: "₹500", price: 500 },
-    { cat: "Clean-Up & Facial", name: "D-tan Clean-up Ritual", priceLabel: "₹1000", price: 1000 },
-    { cat: "Clean-Up & Facial", name: "Earth Glow Facial Ritual", priceLabel: "₹1300", price: 1300 },
-    { cat: "Clean-Up & Facial", name: "Korean Glass Glow Facial Ritual", priceLabel: "₹2000", price: 2000 },
-    { cat: "Clean-Up & Facial", name: "Advance VC Glow Facial Ritual", priceLabel: "₹2500", price: 2500 },
-    { cat: "Clean-Up & Facial", name: "Bridal Radiant Glow Facial Ritual", priceLabel: "₹3500", price: 3500 },
-    { cat: "Clean-Up & Facial", name: "Add On: Earth D-Tan", priceLabel: "₹300", price: 300 },
-    { cat: "Clean-Up & Facial", name: "Add On: O3+ D-Tan", priceLabel: "₹400", price: 400 },
-    { cat: "Clean-Up & Facial", name: "Add On: Hydra Machine", priceLabel: "₹700", price: 700 },
+    // Clean-Up & Facial
+    { cat: "Clean-Up & Facial", name: "Earth Glow Clean-up Ritual", variants: [{ label: "Standard", price: 500 }] },
+    { cat: "Clean-Up & Facial", name: "D-tan Clean-up Ritual", variants: [{ label: "Standard", price: 1000 }] },
+    { cat: "Clean-Up & Facial", name: "Earth Glow Facial Ritual", variants: [{ label: "Standard", price: 1300 }] },
+    { cat: "Clean-Up & Facial", name: "Korean Glass Glow Facial Ritual", variants: [{ label: "Standard", price: 2000 }] },
+    { cat: "Clean-Up & Facial", name: "Advance VC Glow Facial Ritual", variants: [{ label: "Standard", price: 2500 }] },
+    { cat: "Clean-Up & Facial", name: "Bridal Radiant Glow Facial Ritual", variants: [{ label: "Standard", price: 3500 }] },
+    { cat: "Clean-Up & Facial", name: "Add On: Earth D-Tan (Facial)", variants: [{ label: "Standard", price: 300 }] },
+    { cat: "Clean-Up & Facial", name: "Add On: O3+ D-Tan (Facial)", variants: [{ label: "Standard", price: 400 }] },
+    { cat: "Clean-Up & Facial", name: "Add On: Hydra Machine", variants: [{ label: "Standard", price: 700 }] },
 
-    // Manicure, Pedicure & Body Ritual
-    { cat: "Mani / Pedi & Body", name: "Earth Ritual (Manicure / Pedicure)", priceLabel: "₹500 / ₹500", price: 500 },
-    { cat: "Mani / Pedi & Body", name: "D-Tan Ritual (Manicure / Pedicure)", priceLabel: "₹800 / ₹800", price: 800 },
-    { cat: "Mani / Pedi & Body", name: "The Lux Ritual Spa (Mani / Pedi)", priceLabel: "₹1000 / ₹1000", price: 1000 },
-    { cat: "Mani / Pedi & Body", name: "Add On: Earth D-tan (Mani/Pedi)", priceLabel: "₹500", price: 500 },
-    { cat: "Mani / Pedi & Body", name: "Add On: O3+ D-tan (Mani/Pedi)", priceLabel: "₹600", price: 600 },
-    { cat: "Mani / Pedi & Body", name: "Body Scrubbing & Polishing Ritual", priceLabel: "₹3000", price: 3000 },
+    // Mani / Pedi & Body
+    { cat: "Mani / Pedi & Body", name: "Earth Ritual", variants: [{ label: "Manicure", price: 500 }, { label: "Pedicure", price: 500 }] },
+    { cat: "Mani / Pedi & Body", name: "D-Tan Ritual", variants: [{ label: "Manicure", price: 800 }, { label: "Pedicure", price: 800 }] },
+    { cat: "Mani / Pedi & Body", name: "The Lux Ritual Spa", variants: [{ label: "Manicure", price: 1000 }, { label: "Pedicure", price: 1000 }] },
+    { cat: "Mani / Pedi & Body", name: "Add On: Earth D-tan (Mani/Pedi)", variants: [{ label: "Standard", price: 500 }] },
+    { cat: "Mani / Pedi & Body", name: "Add On: O3+ D-tan (Mani/Pedi)", variants: [{ label: "Standard", price: 600 }] },
+    { cat: "Mani / Pedi & Body", name: "Body Scrubbing & Polishing Ritual", variants: [{ label: "Standard", price: 3000 }] },
 
     // Wellness Massage
-    { cat: "Wellness Massage", name: "Head Relaxation Massage (15 Min / 30 Min)", priceLabel: "₹500 / ₹700", price: 500 },
-    { cat: "Wellness Massage", name: "Neck & Shoulder Massage (15 Min / 30 Min)", priceLabel: "₹400 / ₹600", price: 400 },
-    { cat: "Wellness Massage", name: "Back Massage (15 Min / 30 Min)", priceLabel: "₹500 / ₹800", price: 500 },
-    { cat: "Wellness Massage", name: "Hand/Foot Relaxation Massage (15 Min / 30 Min)", priceLabel: "₹500 / ₹800", price: 500 },
-    { cat: "Wellness Massage", name: "Body Massage (45 Min / 60 Min)", priceLabel: "₹1500 / ₹1700", price: 1500 },
+    { cat: "Wellness Massage", name: "Head Relaxation Massage", variants: [{ label: "15 Min", price: 500 }, { label: "30 Min", price: 700 }] },
+    { cat: "Wellness Massage", name: "Neck & Shoulder Massage", variants: [{ label: "15 Min", price: 400 }, { label: "30 Min", price: 600 }] },
+    { cat: "Wellness Massage", name: "Back Massage", variants: [{ label: "15 Min", price: 500 }, { label: "30 Min", price: 800 }] },
+    { cat: "Wellness Massage", name: "Hand/Foot Relaxation Massage", variants: [{ label: "15 Min", price: 500 }, { label: "30 Min", price: 800 }] },
+    { cat: "Wellness Massage", name: "Body Massage", variants: [{ label: "45 Min", price: 1500 }, { label: "60 Min", price: 1700 }] },
 
     // Korean Spa Ritual
-    { cat: "Korean Spa Ritual", name: "Korean Hair Spa Ritual", priceLabel: "₹3000", price: 3000 },
-    { cat: "Korean Spa Ritual", name: "Korean Scalp & Hair Spa Ritual", priceLabel: "₹5000", price: 5000 }
+    { cat: "Korean Spa Ritual", name: "Korean Hair Spa Ritual", variants: [{ label: "Standard", price: 3000 }] },
+    { cat: "Korean Spa Ritual", name: "Korean Scalp & Hair Spa Ritual", variants: [{ label: "Standard", price: 5000 }] }
   ];
 
+  // Track picker multi-selection and chosen price variant index
+  let pickerSelected = new Set();
+  let pickerVariantIdx = {};
+
   let billItems = [];
+  let selectedClientPhones = new Set();
   let appointments = JSON.parse(localStorage.getItem("mp_appointments") || "[]");
   let bills = JSON.parse(localStorage.getItem("mp_bills") || "[]");
+
+  function cleanPhone(p) {
+    return String(p || "").replace(/\D/g, "").slice(-10);
+  }
+
+  function waUrl(phone, text) {
+    const num = cleanPhone(phone);
+    const msg = text ? `?text=${encodeURIComponent(text)}` : "";
+    return `https://wa.me/91${num}${msg}`;
+  }
 
   function saveState() {
     localStorage.setItem("mp_appointments", JSON.stringify(appointments));
@@ -533,14 +700,125 @@
     document.querySelectorAll("main > div[id^='tab-']").forEach(el => el.classList.add("hidden"));
     document.getElementById("tab-" + tab).classList.remove("hidden");
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
+    if (btn) btn.classList.add("active");
+    else document.getElementById("nav-" + tab)?.classList.add("active");
     renderAdminAll();
   }
 
-  function cancelAppointment(id) {
-    appointments = appointments.filter(a => a.id !== id);
+  // Service Picker with Search + Multi-Select + Multiple Price Variants
+  function renderServicePicker() {
+    const q = (document.getElementById("billServiceSearch")?.value || "").trim().toLowerCase();
+    const box = document.getElementById("servicePickerBox");
+    if (!box) return;
+
+    const filtered = SERVICES.map((s, idx) => ({ ...s, idx })).filter(s =>
+      !q || s.name.toLowerCase().includes(q) || s.cat.toLowerCase().includes(q)
+    );
+
+    if (!filtered.length) {
+      box.innerHTML = `<div style="padding:14px; color:var(--muted); text-align:center; font-size:0.85rem;">No service found for "${q}"</div>`;
+      return;
+    }
+
+    box.innerHTML = filtered.map(s => {
+      const checked = pickerSelected.has(s.idx);
+      const activeV = pickerVariantIdx[s.idx] || 0;
+      const variantsHtml = s.variants.length > 1
+        ? `<div class="variant-pills">${s.variants.map((v, vi) =>
+            `<button type="button" class="variant-btn ${vi === activeV ? 'active' : ''}" onclick="setPickerVariant(${s.idx}, ${vi})">${v.label}: ₹${v.price}</button>`
+          ).join("")}</div>`
+        : `<span style="font-weight:700; color:var(--primary-dark); white-space:nowrap;">₹${s.variants[0].price}</span>`;
+
+      return `
+        <div class="picker-item">
+          <label class="picker-left" style="margin-bottom:0;">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="togglePickerItem(${s.idx}, this.checked)" />
+            <div>
+              <div class="picker-cat">${s.cat}</div>
+              <div style="font-weight:600; color:var(--text);">${s.name}</div>
+            </div>
+          </label>
+          ${variantsHtml}
+        </div>`;
+    }).join("");
+
+    document.getElementById("pickerSelectedCount").textContent = pickerSelected.size;
+  }
+
+  function togglePickerItem(idx, checked) {
+    if (checked) pickerSelected.add(idx);
+    else pickerSelected.delete(idx);
+    document.getElementById("pickerSelectedCount").textContent = pickerSelected.size;
+  }
+
+  function setPickerVariant(idx, vIdx) {
+    pickerVariantIdx[idx] = vIdx;
+    pickerSelected.add(idx);
+    renderServicePicker();
+  }
+
+  function addSelectedPickerItems() {
+    if (pickerSelected.size === 0) return alert("Please select at least one service.");
+    pickerSelected.forEach(idx => {
+      const s = SERVICES[idx];
+      const vIdx = pickerVariantIdx[idx] || 0;
+      const v = s.variants[vIdx] || s.variants[0];
+      const label = s.variants.length > 1 ? `${s.name} (${v.label})` : s.name;
+      billItems.push({ name: label, price: v.price });
+    });
+    pickerSelected.clear();
+    renderServicePicker();
+    renderBillPreview();
+  }
+
+  // Confirm appointment & open WhatsApp message to client
+  function confirmAppointment(id) {
+    const a = appointments.find(x => x.id === id);
+    if (!a) return;
+    a.status = "Confirmed";
     saveState();
     renderAdminAll();
+
+    const msg =
+      `Hello ${a.name}, ✨
+
+` +
+      `Your appointment at *Mansi Patel Makeup Studio & Salon* is *CONFIRMED*!
+` +
+      `📅 Date: ${a.date}
+` +
+      `⏰ Time: ${a.slot}
+` +
+      `💆 Services: ${a.service}
+` +
+      `👥 Guests: ${a.persons || 1}
+
+` +
+      `We look forward to welcoming you!`;
+    window.open(waUrl(a.phone, msg), "_blank");
+  }
+
+  // Cancel appointment, free slot & open WhatsApp cancellation message
+  function cancelAppointment(id) {
+    const a = appointments.find(x => x.id === id);
+    if (!a) return;
+    if (!confirm(`Cancel ${a.name}'s appointment and notify on WhatsApp?`)) return;
+
+    const msg =
+      `Hello ${a.name},
+
+` +
+      `Your appointment at *Mansi Patel Makeup Studio & Salon* scheduled for *${a.date} at ${a.slot}* (${a.service}) has been *CANCELLED*.
+` +
+      `Please contact us anytime if you would like to reschedule. Thank you!`;
+
+    appointments = appointments.filter(x => x.id !== id);
+    saveState();
+    renderAdminAll();
+
+    if (cleanPhone(a.phone)) {
+      window.open(waUrl(a.phone, msg), "_blank");
+    }
   }
 
   function markDone(id) {
@@ -550,22 +828,47 @@
     renderAdminAll();
   }
 
+  function generateBillFromAppt(id) {
+    const a = appointments.find(x => x.id === id);
+    if (!a) return;
+
+    document.getElementById("billClientName").value = a.name || "";
+    document.getElementById("billClientPhone").value = cleanPhone(a.phone);
+    document.getElementById("billDiscount").value = 0;
+
+    const names = String(a.service || "").split(",").map(s => s.trim()).filter(Boolean);
+    billItems = names.map(n => {
+      const match = SERVICES.find(s => s.name.toLowerCase() === n.toLowerCase());
+      return {
+        name: n,
+        price: match ? match.variants[0].price : (names.length === 1 ? Number(a.price || 0) : 0)
+      };
+    });
+
+    if (billItems.length === 0) {
+      billItems.push({ name: a.service || "Service", price: Number(a.price || 0) });
+    }
+
+    switchAdminTab("billing");
+    renderBillPreview();
+  }
+
   function copyBookingLink() {
     const base = window.location.href.replace(/admin\.html.*$/i, "");
     navigator.clipboard?.writeText(base);
     alert("Client Booking Link copied: " + base);
   }
 
-  function populateBillDropdown() {
-    document.getElementById("billServiceSelect").innerHTML = SERVICES.map((s, i) =>
-      `<option value="${i}">${s.name} (${s.priceLabel})</option>`
-    ).join("");
+  function addCustomBillItem() {
+    billItems.push({ name: "Custom Service", price: 0 });
+    renderBillPreview();
   }
 
-  function addBillItem() {
-    const idx = document.getElementById("billServiceSelect").value;
-    billItems.push(SERVICES[idx]);
-    renderBillPreview();
+  function updateBillItem(i, field, val) {
+    if (!billItems[i]) return;
+    if (field === "price") billItems[i].price = Math.max(0, Number(val || 0));
+    else billItems[i].name = val;
+    updateBillTotals();
   }
 
   function removeBillItem(i) {
@@ -573,49 +876,201 @@
     renderBillPreview();
   }
 
-  function renderBillPreview() {
-    const listEl = document.getElementById("billItemsList");
-    if (!billItems.length) {
-      listEl.innerHTML = `<p class="section-sub">No services added yet.</p>`;
-    } else {
-      listEl.innerHTML = billItems.map((item, i) => `
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px dashed var(--border);">
-          <span>${item.name}</span>
-          <span>₹${item.price} <button class="btn btn-danger" style="padding:2px 7px; margin-left:6px;" onclick="removeBillItem(${i})">×</button></span>
-        </div>
-      `).join("");
-    }
-    const subtotal = billItems.reduce((sum, item) => sum + item.price, 0);
+  function clearBill() {
+    billItems = [];
+    document.getElementById("billClientName").value = "";
+    document.getElementById("billClientPhone").value = "";
+    document.getElementById("billDiscount").value = 0;
+    renderBillPreview();
+  }
+
+  function updateBillTotals() {
+    const subtotal = billItems.reduce((sum, item) => sum + Number(item.price || 0), 0);
     const disc = Number(document.getElementById("billDiscount").value || 0);
     const total = Math.max(0, subtotal - disc);
+    document.getElementById("billSubtotalText").textContent = "₹" + subtotal;
     document.getElementById("billTotalText").textContent = "₹" + total;
   }
 
-  function saveAndShareBill() {
+  function renderBillPreview() {
+    const listEl = document.getElementById("billItemsList");
+    if (!billItems.length) {
+      listEl.innerHTML = `<p class="section-sub">No services added yet. Search &amp; select services on the left, or click <strong>Bill</strong> from Appointments.</p>`;
+    } else {
+      listEl.innerHTML = billItems.map((item, i) => `
+        <div class="bill-row">
+          <input type="text" value="${item.name.replace(/"/g, '&quot;')}" oninput="updateBillItem(${i}, 'name', this.value)" placeholder="Service name" />
+          <input type="number" min="0" value="${item.price}" oninput="updateBillItem(${i}, 'price', this.value)" placeholder="₹" />
+          <button class="btn btn-danger" style="padding:7px 0;" onclick="removeBillItem(${i})">×</button>
+        </div>
+      `).join("");
+    }
+    updateBillTotals();
+  }
+
+  // Generate real PDF invoice and share via Web Share API (if supported) or download
+  async function saveAndGeneratePDF(tryShare) {
     const name = document.getElementById("billClientName").value.trim() || "Walk-in Guest";
-    const phone = document.getElementById("billClientPhone").value.replace(/\D/g, "");
+    const phone = cleanPhone(document.getElementById("billClientPhone").value);
     if (!billItems.length) return alert("Please add at least one service.");
 
-    const subtotal = billItems.reduce((sum, item) => sum + item.price, 0);
+    const subtotal = billItems.reduce((sum, item) => sum + Number(item.price || 0), 0);
     const disc = Number(document.getElementById("billDiscount").value || 0);
     const total = Math.max(0, subtotal - disc);
     const mode = document.getElementById("billPayMode").value;
+    const dateStr = todayStr();
 
-    bills.unshift({ id: Date.now(), name, phone, date: todayStr(), items: billItems.map(i => i.name), total, mode });
+    bills.unshift({ id: Date.now(), name, phone, date: dateStr, items: billItems.map(i => `${i.name} (₹${i.price})`), total, mode });
     saveState();
 
-    const msg = encodeURIComponent(
-      `*MANSI PATEL MAKEUP STUDIO & SALON*\n` +
-      `Receipt for: ${name}\nDate: ${todayStr()}\n` +
-      `Services: ${billItems.map(i => i.name).join(", ")}\n` +
-      `Discount: ₹${disc}\n*Total Paid: ₹${total}* (${mode})\nThank you for visiting!`
-    );
-    window.open(`https://wa.me/91${phone}?text=${msg}`, "_blank");
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
 
-    billItems = [];
-    document.getElementById("billDiscount").value = 0;
-    renderBillPreview();
+    // Luxury Burgundy & Gold Header Banner
+    doc.setFillColor(63, 28, 35);
+    doc.rect(0, 0, 210, 38, "F");
+    doc.setDrawColor(198, 156, 109);
+    doc.setLineWidth(1.2);
+    doc.line(0, 38, 210, 38);
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("times", "bold");
+    doc.setFontSize(22);
+    doc.text("MANSI PATEL", 105, 16, { align: "center" });
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.setTextColor(243, 220, 194);
+    doc.text("MAKEUP STUDIO & SALON  |  TAX / SERVICE INVOICE", 105, 25, { align: "center" });
+
+    // Guest Info
+    doc.setTextColor(36, 25, 27);
+    doc.setFontSize(11);
+    doc.setFont("helvetica", "bold");
+    doc.text(`Guest Name: ${name}`, 16, 52);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Mobile: ${phone ? '+91 ' + phone : '-'}`, 16, 59);
+    doc.text(`Date: ${dateStr}`, 194, 52, { align: "right" });
+    doc.text(`Payment Mode: ${mode}`, 194, 59, { align: "right" });
+
+    // Services Table
+    const rows = billItems.map((item, i) => [String(i + 1), item.name, `Rs. ${item.price}`]);
+    doc.autoTable({
+      startY: 68,
+      head: [["#", "Service", "Amount"]],
+      body: rows,
+      theme: "grid",
+      headStyles: { fillColor: [94, 44, 53], textColor: [255, 255, 255] },
+      styles: { fontSize: 10, cellPadding: 4 },
+      columnStyles: { 0: { cellWidth: 14 }, 2: { cellWidth: 38, halign: "right" } }
+    });
+
+    const finalY = doc.lastAutoTable.finalY + 10;
+    doc.setFontSize(11);
+    doc.text(`Subtotal:`, 140, finalY);
+    doc.text(`Rs. ${subtotal}`, 194, finalY, { align: "right" });
+
+    doc.text(`Discount:`, 140, finalY + 7);
+    doc.text(`- Rs. ${disc}`, 194, finalY + 7, { align: "right" });
+
+    doc.setDrawColor(198, 156, 109);
+    doc.line(138, finalY + 11, 194, finalY + 11);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13);
+    doc.setTextColor(63, 28, 35);
+    doc.text(`Total Paid:`, 140, finalY + 19);
+    doc.text(`Rs. ${total}`, 194, finalY + 19, { align: "right" });
+
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(9);
+    doc.setTextColor(110, 90, 93);
+    doc.text("Thank you for visiting Mansi Patel Makeup Studio & Salon!", 105, finalY + 34, { align: "center" });
+
+    const safeName = name.replace(/[^a-z0-9]/gi, "_").toLowerCase();
+    const filename = `invoice_${safeName}_${dateStr}.pdf`;
+
+    if (tryShare && navigator.canShare) {
+      const pdfBlob = doc.output("blob");
+      const file = new File([pdfBlob], filename, { type: "application/pdf" });
+      if (navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: `Invoice - ${name}`,
+            text: `Invoice from Mansi Patel Makeup Studio & Salon (${dateStr})`
+          });
+          clearBill();
+          renderAdminAll();
+          return;
+        } catch (e) {
+          // Fallback to download if user cancels share
+        }
+      }
+    }
+
+    doc.save(filename);
+    clearBill();
     renderAdminAll();
+  }
+
+  function getClientsList() {
+    const clientMap = {};
+    [...appointments, ...bills].forEach(r => {
+      if (!r.name && !r.phone) return;
+      const key = cleanPhone(r.phone) || r.name.toLowerCase();
+      if (!clientMap[key]) clientMap[key] = { name: r.name || "Guest", phone: cleanPhone(r.phone), count: 0 };
+      clientMap[key].count++;
+    });
+    return Object.values(clientMap);
+  }
+
+  function toggleClientSelect(phone, checked) {
+    if (!phone) return;
+    if (checked) selectedClientPhones.add(phone);
+    else selectedClientPhones.delete(phone);
+    updateSelectedCount();
+  }
+
+  function toggleSelectAllClients(checked) {
+    const clients = getClientsList().filter(c => c.phone);
+    selectedClientPhones.clear();
+    if (checked) clients.forEach(c => selectedClientPhones.add(c.phone));
+    document.getElementById("selectAllCheckbox").checked = checked;
+    renderClientsTable();
+  }
+
+  function updateSelectedCount() {
+    document.getElementById("selectedClientsCount").textContent = selectedClientPhones.size;
+  }
+
+  function prepareBulkOffer() {
+    const text = document.getElementById("offerMsgText").value.trim();
+    if (!text) return alert("Please type an offer message first.");
+    if (selectedClientPhones.size === 0) return alert("Please select at least one client.");
+
+    const clients = getClientsList().filter(c => selectedClientPhones.has(c.phone));
+    const q = document.getElementById("bulkOfferQueue");
+    q.classList.remove("hidden");
+    q.innerHTML = `<div style="font-size:0.82rem; font-weight:700; color:var(--primary-dark); margin-bottom:6px;">Tap "Send" next to each client to open WhatsApp with your offer:</div>` +
+      clients.map(c => `
+        <div class="queue-item">
+          <span><strong>${c.name}</strong> (+91 ${c.phone})</span>
+          <a class="btn btn-wa btn-sm" href="${waUrl(c.phone, text)}" target="_blank">Send WhatsApp →</a>
+        </div>
+      `).join("");
+  }
+
+  function renderClientsTable() {
+    const clients = getClientsList();
+    updateSelectedCount();
+    document.getElementById("clientsTable").innerHTML = clients.length ? clients.map(c => `
+      <tr>
+        <td>${c.phone ? `<input type="checkbox" ${selectedClientPhones.has(c.phone) ? 'checked' : ''} onchange="toggleClientSelect('${c.phone}', this.checked)" />` : ''}</td>
+        <td><strong>${c.name}</strong></td>
+        <td>${c.phone ? `<a class="wa-link" href="${waUrl(c.phone, `Hello ${c.name},`)}" target="_blank">💬 +91 ${c.phone}</a>` : '-'}</td>
+        <td>${c.count}</td>
+      </tr>
+    `).join("") : `<tr><td colspan="4" style="color:var(--muted);">No clients yet.</td></tr>`;
   }
 
   function exportBackup() {
@@ -636,35 +1091,30 @@
     const rev = bills.reduce((sum, b) => sum + Number(b.total || 0), 0);
     document.getElementById("kpiRevenue").textContent = "₹" + rev;
 
-    document.getElementById("appointmentsTable").innerHTML = appointments.length ? appointments.map(a => `
+    document.getElementById("appointmentsTable").innerHTML = appointments.length ? appointments.map(a => {
+      const badgeCls = a.status === 'Completed' ? 'badge-done' : (a.status === 'Confirmed' ? 'badge-confirmed' : 'badge-booked');
+      const p = cleanPhone(a.phone);
+      return `
       <tr>
         <td><strong>${a.date}</strong><br><small>${a.slot}</small></td>
-        <td>${a.name}<br><small>${a.phone}</small></td>
+        <td><strong>${a.name}</strong><br>${p ? `<a class="wa-link" href="${waUrl(p)}" target="_blank">💬 ${p}</a>` : ''}</td>
         <td>${a.service}</td>
         <td>${a.persons || 1}</td>
         <td>${a.priceLabel}</td>
-        <td><span class="badge ${a.status === 'Completed' ? 'badge-done' : 'badge-booked'}">${a.status}</span></td>
+        <td><span class="badge ${badgeCls}">${a.status}</span></td>
         <td style="white-space:nowrap;">
+          ${a.status === 'Booked' ? `<button class="btn btn-wa btn-sm" onclick="confirmAppointment(${a.id})">Confirm (WA)</button>` : ''}
+          <button class="btn btn-primary btn-sm" onclick="generateBillFromAppt(${a.id})">Bill</button>
           ${a.status !== 'Completed' ? `<button class="btn btn-outline btn-sm" onclick="markDone(${a.id})">Done</button>` : ''}
-          <button class="btn btn-danger" onclick="cancelAppointment(${a.id})">Cancel / Free</button>
+          <button class="btn btn-danger" onclick="cancelAppointment(${a.id})">Cancel</button>
         </td>
-      </tr>
-    `).join("") : `<tr><td colspan="7" style="color:var(--muted);">No appointments yet.</td></tr>`;
+      </tr>`;
+    }).join("") : `<tr><td colspan="7" style="color:var(--muted);">No appointments yet.</td></tr>`;
 
-    const clientMap = {};
-    [...appointments, ...bills].forEach(r => {
-      if (!r.name) return;
-      const key = (r.phone || r.name).toLowerCase();
-      if (!clientMap[key]) clientMap[key] = { name: r.name, phone: r.phone || "-", count: 0 };
-      clientMap[key].count++;
-    });
-    const clients = Object.values(clientMap);
-    document.getElementById("clientsTable").innerHTML = clients.length ? clients.map(c => `
-      <tr><td>${c.name}</td><td>${c.phone}</td><td>${c.count}</td></tr>
-    `).join("") : `<tr><td colspan="3" style="color:var(--muted);">No clients yet.</td></tr>`;
+    renderClientsTable();
   }
 
-  populateBillDropdown();
+  renderServicePicker();
   renderBillPreview();
   renderAdminAll();
 </script>
