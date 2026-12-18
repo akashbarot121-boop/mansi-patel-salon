@@ -523,16 +523,6 @@ const SERVICES = [
       playLongBeep();
     }
   }
-  const STAFF_ALERT_AUDIO_URL = "staff-alert.mp3"; // GitHub repo root mein upload ki hui file
-
-function playCustomAlert() {
-  if (!soundAlertEnabled) return;
-  const audio = new Audio(STAFF_ALERT_AUDIO_URL);
-  audio.volume = 1.0;
-  audio.play().catch(() => {
-    playLongBeep(); // MP3 block ho ya na mile toh beep fallback chalega
-  });
-}
   function playLongBeep() {
     if (!soundAlertEnabled) return;
     try {
@@ -584,36 +574,6 @@ function playCustomAlert() {
   renderServicePicker();
   renderBillPreview();
   renderConfirmed();
-</script>
-  <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-  import {
-    getFirestore, collection, doc, updateDoc,
-    onSnapshot, query, orderBy
-  } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyC32jHtfOqL8e2w68X2uAkxCFAZHJKz_Yo",
-    authDomain: "mansi-patel-salon.firebaseapp.com",
-    projectId: "mansi-patel-salon",
-    storageBucket: "mansi-patel-salon.firebasestorage.app",
-    messagingSenderId: "953170948904",
-    appId: "1:953170948904:web:fc19ec5052ab515a5c961d",
-    measurementId: "G-EMJ7YFCPNC"
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-
-  // Sirf appointments live stream
-  onSnapshot(query(collection(db, "appointments"), orderBy("createdAt", "desc")), (snap) => {
-    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    window.dispatchEvent(new CustomEvent("staff-appointments-sync", { detail: rows }));
-  });
-
-  // Staff sirf status "Confirmed" kar sake
-  window.staffConfirmBooking = (id) =>
-    updateDoc(doc(db, "appointments", id), { status: "Confirmed" });
 </script>
 </body>
 </html>

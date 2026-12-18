@@ -410,7 +410,7 @@
   <div class="pin-card">
     <h1 class="serif" style="color:var(--primary-dark); font-size:2.2rem; margin-bottom:4px;">Mansi Patel</h1>
     <p style="font-size:0.7rem; text-transform:uppercase; letter-spacing:2px; color:var(--gold-dark); font-weight:700; margin-bottom:22px;">Studio Admin Login</p>
-    <input type="password" id="pinInput" placeholder= "ENTER YOUR PIN"  style="text-align:center; font-size:1.1rem; letter-spacing:4px;" onkeydown="if(event.key==='Enter') unlockAdmin()" />
+    <input type="password" id="pinInput" placeholder="Enter PIN (Default: 1234)" maxlength="8" style="text-align:center; font-size:1.1rem; letter-spacing:4px;" onkeydown="if(event.key==='Enter') unlockAdmin()" />
     <button class="btn btn-primary" style="width:100%;" onclick="unlockAdmin()">Unlock Dashboard</button>
     <p id="pinError" style="color:var(--danger); font-size:0.82rem; margin-top:10px;" class="hidden">Incorrect PIN. Please try again.</p>
   </div>
@@ -748,7 +748,7 @@
 </main>
 
 <script>
-  const ADMIN_PIN = "6565"; // Change this to your preferred secret PIN
+  const ADMIN_PIN = "1234"; // Change this to your preferred secret PIN
 
   function unlockAdmin() {
     const val = document.getElementById("pinInput").value.trim();
@@ -1732,16 +1732,7 @@
       playLongBeep();
     }
   }
-const ALERT_AUDIO_URL = "alert.mp3"; // GitHub repo root mein upload ki hui file ka naam
 
-function playCustomAlert() {
-  if (!soundAlertEnabled) return;
-  const audio = new Audio(ALERT_AUDIO_URL);
-  audio.volume = 1.0;
-  audio.play().catch(() => {
-    playLongBeep(); // MP3 block ho ya na mile toh beep fallback chalega
-  });
-}
   function playLongBeep() {
     if (!soundAlertEnabled) return;
     try {
@@ -1826,60 +1817,6 @@ function playCustomAlert() {
   updateSoundBtn();
 
   renderAdminAll();
-</script>
-  <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-  import {
-    getFirestore, collection, doc, addDoc, updateDoc, deleteDoc,
-    onSnapshot, query, orderBy, serverTimestamp
-  } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyC32jHtfOqL8e2w68X2uAkxCFAZHJKz_Yo",
-    authDomain: "mansi-patel-salon.firebaseapp.com",
-    projectId: "mansi-patel-salon",
-    storageBucket: "mansi-patel-salon.firebasestorage.app",
-    messagingSenderId: "953170948904",
-    appId: "1:953170948904:web:fc19ec5052ab515a5c961d",
-    measurementId: "G-EMJ7YFCPNC"
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-
-  // Live appointments listener
-  onSnapshot(query(collection(db, "appointments"), orderBy("createdAt", "desc")), (snap) => {
-    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    window.dispatchEvent(new CustomEvent("admin-appointments-sync", { detail: rows }));
-  });
-
-  // Live bills listener
-  onSnapshot(query(collection(db, "bills"), orderBy("createdAt", "desc")), (snap) => {
-    const bills = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    window.dispatchEvent(new CustomEvent("admin-bills-sync", { detail: bills }));
-  });
-
-  // Status update ("Booked" / "Confirmed" / "Completed")
-  window.updateAppointmentStatus = (id, status) =>
-    updateDoc(doc(db, "appointments", id), { status });
-
-  // Delete client/appointment record
-  window.deleteAppointmentRecord = (id) =>
-    deleteDoc(doc(db, "appointments", id));
-
-  // Save invoice / bill
-  window.saveBillToFirebase = (billData) =>
-    addDoc(collection(db, "bills"), {
-      ...billData,
-      createdAt: serverTimestamp()
-    });
-
-  // Save / update festival offer
-  window.saveOfferToFirebase = (offerData) =>
-    addDoc(collection(db, "offers"), {
-      ...offerData,
-      updatedAt: serverTimestamp()
-    });
 </script>
 </body>
 </html>
