@@ -417,18 +417,31 @@
       <h1>Mansi Patel</h1>
       <span>Studio Admin Panel</span>
     </div>
-    <div style="display:flex; gap:8px;">
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <button class="btn btn-outline btn-sm" id="soundToggleBtn" onclick="toggleSoundAlert()">🔔 Sound: ON</button>
+      <button class="btn btn-outline btn-sm" onclick="testBeepAlert()">Test Beep</button>
       <a class="btn btn-outline btn-sm" href="index.html">Client Booking Page</a>
       <button class="btn btn-danger" onclick="lockAdmin()">Lock</button>
     </div>
   </div>
 </header>
 
+<div id="newApptToast" class="hidden" style="position:fixed; top:76px; right:18px; z-index:250; background:linear-gradient(135deg, #3f1c23 0%, #5e2c35 100%); color:#fff; border:1.5px solid #c69c6d; border-radius:16px; padding:16px 20px; box-shadow:0 18px 40px rgba(36,25,27,0.35); max-width:340px;">
+  <div style="font-size:0.72rem; text-transform:uppercase; letter-spacing:1.4px; color:#f3dcc2; font-weight:700; margin-bottom:4px;">🔔 New Appointment Received!</div>
+  <div id="newApptToastBody" style="font-size:0.9rem; margin-bottom:10px;"></div>
+  <div style="display:flex; gap:8px;">
+    <button class="btn btn-primary btn-sm" style="background:#c69c6d; color:#3f1c23;" onclick="viewNewApptToast()">View Appointment</button>
+    <button class="btn btn-outline btn-sm" style="background:transparent; color:#fff; border-color:rgba(255,255,255,0.4);" onclick="dismissApptToast()">Dismiss</button>
+  </div>
+</div>
+
+
 <main>
   <div class="admin-tabs">
     <button class="tab-btn active" id="nav-dashboard" onclick="switchAdminTab('dashboard', this)">Dashboard</button>
     <button class="tab-btn" id="nav-appointments" onclick="switchAdminTab('appointments', this)">Appointments</button>
     <button class="tab-btn" id="nav-billing" onclick="switchAdminTab('billing', this)">Quick Bill (PDF)</button>
+    <button class="tab-btn" id="nav-offers" onclick="switchAdminTab('offers', this)">Offer Manager</button>
     <button class="tab-btn" id="nav-clients" onclick="switchAdminTab('clients', this)">Clients, Offers &amp; Backup</button>
   </div>
 
@@ -612,6 +625,56 @@
           <button class="btn btn-primary" style="flex:1;" onclick="saveAndGeneratePDF(true)">Send PDF</button>
         </div>
         <p style="font-size:0.76rem; color:var(--muted); margin-top:8px;">*Clicking Share PDF saves the invoice, attaches the PDF (on supported mobile browsers) or downloads it, and opens WhatsApp directly to the guest's number with a polite thank-you message.</p>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Offer Manager Tab (Controls index.html Offer & Festival Theme) -->
+  <div id="tab-offers" class="hidden">
+    <div class="grid-2">
+      <div class="card">
+        <h3 class="section-title">Festival Theme &amp; Offer Manager</h3>
+        <p class="section-sub">Yahan se festival theme aur discount set karein — save karte hi <strong>index.html</strong> (Client Booking Page) par offer banner aur price drop live dikhne lagega.</p>
+
+        <label style="display:flex; align-items:center; gap:10px; cursor:pointer; margin-bottom:14px;">
+          <input type="checkbox" id="mgrOfferEnabled" onchange="updateOfferPreview()" />
+          <span style="font-size:0.95rem; font-weight:700; color:var(--primary-dark);">Enable Offer on Client Booking Page</span>
+        </label>
+
+        <label for="mgrOfferTheme">Festival Theme</label>
+        <select id="mgrOfferTheme" onchange="updateOfferPreview()">
+          <option value="classic">Classic Luxury (Burgundy &amp; Gold)</option>
+          <option value="diwali">Diwali Glow (Royal Gold &amp; Deep Maroon)</option>
+          <option value="navratri">Navratri Festive (Rani Pink &amp; Gold)</option>
+          <option value="bridal">Bridal Season (Crimson &amp; Champagne)</option>
+          <option value="valentine">Valentine Special (Rose &amp; Velvet)</option>
+          <option value="newyear">New Year Celebration (Midnight &amp; Gold)</option>
+        </select>
+
+        <label for="mgrOfferTitle">Offer Title</label>
+        <input type="text" id="mgrOfferTitle" placeholder="e.g. Diwali Glow Offer" oninput="updateOfferPreview()" />
+
+        <label for="mgrOfferPct">Discount Percentage (%)</label>
+        <input type="number" id="mgrOfferPct" min="0" max="90" value="15" oninput="updateOfferPreview()" />
+
+        <label for="mgrOfferNote">Short Offer Note / Tagline</label>
+        <input type="text" id="mgrOfferNote" placeholder="e.g. Limited-time festive pricing applied automatically." oninput="updateOfferPreview()" />
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">
+          <button class="btn btn-primary" style="flex:1;" onclick="saveOfferSettings()">Save &amp; Apply to Index</button>
+          <button class="btn btn-danger" onclick="disableOfferSettings()">Turn Off Offer</button>
+        </div>
+        <p id="offerSaveMsg" class="hidden" style="margin-top:10px; font-size:0.84rem; font-weight:700; color:var(--success);"></p>
+      </div>
+
+      <div class="card">
+        <h3 class="section-title">Live Client Preview</h3>
+        <p class="section-sub">Aisa dikhega aapke client booking page par:</p>
+        <div id="offerLivePreview" style="border:1px solid var(--gold); border-radius:16px; padding:20px; background:var(--surface-soft); text-align:center;"></div>
+        <div style="margin-top:14px; font-size:0.78rem; color:var(--muted);">
+          *Note: Abhi ye setting browser ke <code>localStorage</code> mein save hoti hai, isliye same browser/device par <strong>index.html</strong> mein turant dikhegi.
+        </div>
       </div>
     </div>
   </div>
@@ -837,7 +900,85 @@
   function setPickerVariant(idx, vIdx) {
     pickerVariantIdx[idx] = vIdx;
     pickerSelected.add(idx);
-    renderServicePicker();
+  
+  // --- Offer Manager (saves to localStorage 'mp_active_offer' for index.html) ---
+  function loadOfferSettings() {
+    let offer = { enabled: false, theme: "classic", title: "Special Festive Offer", discountPercent: 15, note: "Limited-time studio pricing applied automatically." };
+    try {
+      const saved = JSON.parse(localStorage.getItem("mp_active_offer") || "null");
+      if (saved && typeof saved === "object") offer = { ...offer, ...saved };
+    } catch (e) {}
+    document.getElementById("mgrOfferEnabled").checked = !!offer.enabled;
+    document.getElementById("mgrOfferTheme").value = offer.theme || "classic";
+    document.getElementById("mgrOfferTitle").value = offer.title || "";
+    document.getElementById("mgrOfferPct").value = offer.discountPercent || 0;
+    document.getElementById("mgrOfferNote").value = offer.note || "";
+    updateOfferPreview();
+  }
+
+  function updateOfferPreview() {
+    const enabled = document.getElementById("mgrOfferEnabled").checked;
+    const theme = document.getElementById("mgrOfferTheme").value;
+    const title = (document.getElementById("mgrOfferTitle").value || "Special Festive Offer").trim();
+    const pct = Math.min(90, Math.max(0, Number(document.getElementById("mgrOfferPct").value || 0)));
+    const note = (document.getElementById("mgrOfferNote").value || "Limited-time studio pricing applied automatically.").trim();
+    const preview = document.getElementById("offerLivePreview");
+    if (!preview) return;
+
+    const themeNames = {
+      classic: "Classic Luxury",
+      diwali: "Diwali Glow",
+      navratri: "Navratri Festive",
+      bridal: "Bridal Season",
+      valentine: "Valentine Special",
+      newyear: "New Year Celebration"
+    };
+    const sampleOrig = 2000;
+    const sampleFinal = Math.round(sampleOrig - (sampleOrig * pct) / 100);
+
+    if (!enabled) {
+      preview.innerHTML = `<div style="color:var(--muted); font-size:0.9rem;">Offer is currently <strong>OFF</strong>.<br>Clients will see regular menu prices.</div>`;
+      return;
+    }
+
+    preview.innerHTML = `
+      <div style="display:inline-block; background:var(--primary-dark); color:#f7e4cd; padding:5px 14px; border-radius:999px; font-size:0.75rem; font-weight:700; margin-bottom:10px;">
+        ✨ ${title} — ${pct}% OFF
+      </div>
+      <div style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;">Theme: <strong>${themeNames[theme] || theme}</strong></div>
+      <div style="font-size:0.86rem; color:var(--text); margin-bottom:12px;">${note}</div>
+      <div style="background:#fff; border:1px solid var(--border); border-radius:12px; padding:10px 14px; display:inline-flex; gap:10px; align-items:baseline;">
+        <span style="font-size:0.82rem; color:#888;">Sample Facial:</span>
+        <span style="text-decoration:line-through; color:#9a888b; font-size:0.88rem;">₹${sampleOrig}</span>
+        <strong style="color:var(--primary-dark); font-size:1.08rem;">₹${sampleFinal}</strong>
+      </div>
+    `;
+  }
+
+  function saveOfferSettings() {
+    const offer = {
+      enabled: document.getElementById("mgrOfferEnabled").checked,
+      theme: document.getElementById("mgrOfferTheme").value,
+      title: (document.getElementById("mgrOfferTitle").value || "Special Festive Offer").trim(),
+      discountPercent: Math.min(90, Math.max(0, Number(document.getElementById("mgrOfferPct").value || 0))),
+      note: (document.getElementById("mgrOfferNote").value || "Limited-time studio pricing applied automatically.").trim()
+    };
+    localStorage.setItem("mp_active_offer", JSON.stringify(offer));
+    const msg = document.getElementById("offerSaveMsg");
+    msg.classList.remove("hidden");
+    msg.textContent = offer.enabled
+      ? `✅ Offer "${offer.title}" (${offer.discountPercent}% OFF) saved and applied to index.html!`
+      : `✅ Offer saved as OFF.`;
+    updateOfferPreview();
+  }
+
+  function disableOfferSettings() {
+    document.getElementById("mgrOfferEnabled").checked = false;
+    saveOfferSettings();
+  }
+
+  loadOfferSettings();
+  renderServicePicker();
   }
 
   function addSelectedPickerItems() {
@@ -1566,6 +1707,111 @@
 
   renderServicePicker();
   renderBillPreview();
+
+  // --- New Appointment Long Beep Alert & Notification ---
+  let soundAlertEnabled = localStorage.getItem("mp_sound_alert") !== "off";
+  let lastKnownApptIds = new Set(JSON.parse(localStorage.getItem("mp_appointments") || "[]").map(a => a.id));
+
+  function updateSoundBtn() {
+    const btn = document.getElementById("soundToggleBtn");
+    if (btn) btn.textContent = soundAlertEnabled ? "🔔 Sound: ON" : "🔕 Sound: OFF";
+  }
+
+  function toggleSoundAlert() {
+    soundAlertEnabled = !soundAlertEnabled;
+    localStorage.setItem("mp_sound_alert", soundAlertEnabled ? "on" : "off");
+    updateSoundBtn();
+    if (soundAlertEnabled) {
+      if ("Notification" in window && Notification.permission === "default") {
+        Notification.requestPermission();
+      }
+      playLongBeep();
+    }
+  }
+
+  function playLongBeep() {
+    if (!soundAlertEnabled) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+
+      // Play a clear, attention-grabbing long beep pattern (1.2s tone + 0.2s gap + 0.8s tone)
+      const tones = [
+        { start: 0, dur: 1.1, freq: 880 },
+        { start: 1.25, dur: 0.75, freq: 1046 }
+      ];
+      tones.forEach(t => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(t.freq, now + t.start);
+        gain.gain.setValueAtTime(0.001, now + t.start);
+        gain.gain.exponentialRampToValueAtTime(0.35, now + t.start + 0.05);
+        gain.gain.setValueAtTime(0.35, now + t.start + t.dur - 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + t.start + t.dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + t.start);
+        osc.stop(now + t.start + t.dur);
+      });
+    } catch (e) {}
+  }
+
+  function testBeepAlert() {
+    const prev = soundAlertEnabled;
+    soundAlertEnabled = true;
+    playLongBeep();
+    soundAlertEnabled = prev;
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission();
+    }
+  }
+
+  function showNewApptNotification(appt) {
+    const body = document.getElementById("newApptToastBody");
+    if (body) {
+      body.innerHTML = `<strong>${appt.name}</strong><br>${appt.service}<br><small>${appt.date} at ${appt.slot}</small>`;
+      document.getElementById("newApptToast").classList.remove("hidden");
+    }
+    playLongBeep();
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification("New Appointment - Mansi Patel Studio", {
+        body: `${appt.name} booked ${appt.service} for ${appt.date} at ${appt.slot}`
+      });
+    }
+  }
+
+  function viewNewApptToast() {
+    document.getElementById("newApptToast").classList.add("hidden");
+    switchAdminTab("appointments");
+  }
+
+  function dismissApptToast() {
+    document.getElementById("newApptToast").classList.add("hidden");
+  }
+
+  function checkForNewAppointments() {
+    const latest = JSON.parse(localStorage.getItem("mp_appointments") || "[]");
+    const newlyAdded = latest.filter(a => !lastKnownApptIds.has(a.id));
+    if (newlyAdded.length > 0) {
+      newlyAdded.forEach(a => lastKnownApptIds.add(a.id));
+      renderAdminAll();
+      showNewApptNotification(newlyAdded[0]);
+    } else {
+      lastKnownApptIds = new Set(latest.map(a => a.id));
+    }
+  }
+
+  // Instant trigger across browser tabs + periodic check every 3 seconds
+  window.addEventListener("storage", (e) => {
+    if (e.key === "mp_appointments") {
+      checkForNewAppointments();
+    }
+  });
+  setInterval(checkForNewAppointments, 3000);
+  updateSoundBtn();
+
   renderAdminAll();
 </script>
 </body>
