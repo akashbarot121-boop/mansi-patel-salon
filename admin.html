@@ -434,22 +434,79 @@
 
   <!-- Dashboard Tab -->
   <div id="tab-dashboard">
+    <!-- Period Filter -->
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+      <div class="admin-tabs" style="margin-bottom:0;">
+        <button class="tab-btn active" id="pf-day" onclick="setDashboardPeriod('day', this)">Today</button>
+        <button class="tab-btn" id="pf-week" onclick="setDashboardPeriod('week', this)">This Week</button>
+        <button class="tab-btn" id="pf-month" onclick="setDashboardPeriod('month', this)">This Month</button>
+        <button class="tab-btn" id="pf-year" onclick="setDashboardPeriod('year', this)">This Year</button>
+        <button class="tab-btn" id="pf-all" onclick="setDashboardPeriod('all', this)">All Time</button>
+      </div>
+      <span id="periodLabelText" style="font-size:0.82rem; font-weight:600; color:var(--gold-dark);"></span>
+    </div>
+
     <div class="grid-3">
       <div class="kpi">
-        <div class="kpi-label">Today's Appointments</div>
-        <div class="kpi-val" id="kpiTodayCount">0</div>
+        <div class="kpi-label" id="kpiBookingsLabel">Today's Bookings</div>
+        <div class="kpi-val" id="kpiPeriodBookings">0</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Total Bookings</div>
-        <div class="kpi-val" id="kpiTotalBookings">0</div>
+        <div class="kpi-label" id="kpiBillsLabel">Today's Bills</div>
+        <div class="kpi-val" id="kpiPeriodBills">0</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Total Billing Revenue</div>
-        <div class="kpi-val" id="kpiRevenue">₹0</div>
+        <div class="kpi-label" id="kpiRevenueLabel">Today's Collection</div>
+        <div class="kpi-val" id="kpiPeriodRevenue">₹0</div>
       </div>
     </div>
 
+    <!-- All-period Quick Summary Table -->
     <div class="card" style="margin-top:18px;">
+      <h3 class="section-title">Collection &amp; Booking Summary</h3>
+      <p class="section-sub">Quick overview of total bookings and payment collections across day, week, month, and year.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Period</th>
+              <th>Total Bookings</th>
+              <th>Total Bills</th>
+              <th>Collection (₹)</th>
+            </tr>
+          </thead>
+          <tbody id="summaryTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Bills History with Download PDF -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <div>
+          <h3 class="section-title">Invoices / Bills History</h3>
+          <p class="section-sub" style="margin-bottom:0;">View any client's bill and download the PDF invoice anytime.</p>
+        </div>
+        <input type="search" id="billHistorySearch" placeholder="🔍 Search guest name or phone..." oninput="renderBillsHistory()" style="max-width:260px; margin-bottom:0;" />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Guest &amp; Phone</th>
+              <th>Services</th>
+              <th>Mode</th>
+              <th>Amount</th>
+              <th>PDF</th>
+            </tr>
+          </thead>
+          <tbody id="billsHistoryTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
       <h3 class="section-title">Share Client Booking Link</h3>
       <p class="section-sub">Share your client booking page link on Instagram or WhatsApp so guests can view open slots and book directly.</p>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -510,10 +567,14 @@
           <button class="btn btn-danger btn-sm" onclick="clearBill()">Clear Bill</button>
         </div>
 
-        <div class="grid-2">
+        <div class="grid-3" style="gap:10px;">
           <div>
             <label>Discount (₹)</label>
             <input type="number" id="billDiscount" value="0" min="0" oninput="renderBillPreview()" />
+          </div>
+          <div>
+            <label>Offer Used (Optional)</label>
+            <input type="text" id="billOfferUsed" placeholder="e.g. Festive 15% OFF" />
           </div>
           <div>
             <label>Payment Mode</label>
@@ -584,7 +645,9 @@
               <th>Guest Name</th>
               <th>Mobile Number (Click for WhatsApp)</th>
               <th>Total Visits</th>
-              <th style="width:90px;">Action</th>
+              <th>Last Visit (Date &amp; Time)</th>
+              <th>Offers Used</th>
+              <th style="width:150px;">Actions</th>
             </tr>
           </thead>
           <tbody id="clientsTable"></tbody>
@@ -592,6 +655,20 @@
       </div>
     </div>
   </div>
+
+<!-- Client Full History Modal -->
+<div id="clientHistoryModal" class="hidden" style="position:fixed; inset:0; background:rgba(36,25,27,0.55); z-index:200; display:flex; align-items:center; justify-content:center; padding:16px;">
+  <div class="card" style="width:100%; max-width:680px; max-height:86vh; overflow-y:auto; margin-bottom:0;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+      <div>
+        <h3 class="section-title" id="histClientTitle">Client History</h3>
+        <p class="section-sub" id="histClientSub" style="margin-bottom:0;"></p>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="closeClientHistory()">Close</button>
+    </div>
+    <div id="histContent"></div>
+  </div>
+</div>
 </main>
 
 <script>
@@ -831,6 +908,8 @@
     document.getElementById("billClientName").value = a.name || "";
     document.getElementById("billClientPhone").value = cleanPhone(a.phone);
     document.getElementById("billDiscount").value = 0;
+    const offEl = document.getElementById("billOfferUsed");
+    if (offEl) offEl.value = "";
 
     const names = String(a.service || "").split(",").map(s => s.trim()).filter(Boolean);
     billItems = names.map(n => {
@@ -913,9 +992,24 @@
     const disc = Number(document.getElementById("billDiscount").value || 0);
     const total = Math.max(0, subtotal - disc);
     const mode = document.getElementById("billPayMode").value;
+    const offerUsed = (document.getElementById("billOfferUsed")?.value || "").trim();
     const dateStr = todayStr();
+    const timeStr = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
 
-    bills.unshift({ id: Date.now(), name, phone, date: dateStr, items: billItems.map(i => `${i.name} (₹${i.price})`), total, mode });
+    bills.unshift({
+      id: Date.now(),
+      name,
+      phone,
+      date: dateStr,
+      time: timeStr,
+      offerUsed,
+      items: billItems.map(i => `${i.name} (₹${i.price})`),
+      rawItems: billItems.map(i => ({ name: i.name, price: Number(i.price || 0) })),
+      subtotal,
+      discount: disc,
+      total,
+      mode
+    });
     saveState();
 
     const { jsPDF } = window.jspdf;
@@ -1109,8 +1203,59 @@
     });
   }
 
+  function openClientHistory(key) {
+    const clientAppts = appointments.filter(a => clientKey(a) === key);
+    const clientBills = bills.filter(b => clientKey(b) === key);
+    const sample = clientAppts[0] || clientBills[0] || { name: "Guest", phone: "" };
+
+    document.getElementById("histClientTitle").textContent = `${sample.name}'s Full History`;
+    document.getElementById("histClientSub").textContent = sample.phone ? `+91 ${cleanPhone(sample.phone)}` : "";
+
+    const apptHtml = clientAppts.length ? clientAppts.map(a => `
+      <div class="queue-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
+        <div><strong>📅 ${a.date} at ${a.slot}</strong> &nbsp;<span class="badge badge-booked">${a.status}</span></div>
+        <div style="font-size:0.84rem;"><strong>Services:</strong> ${a.service} (${a.persons || 1} Guest)</div>
+        <div style="font-size:0.8rem; color:var(--muted);">Est. Total: ${a.priceLabel}</div>
+      </div>
+    `).join("") : `<p class="section-sub">No appointments recorded.</p>`;
+
+    const billHtml = clientBills.length ? clientBills.map(b => `
+      <div class="queue-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
+        <div style="width:100%; display:flex; justify-content:space-between; align-items:center;">
+          <strong>🧾 ${b.date}${b.time ? ' • ' + b.time : ''}</strong>
+          <strong style="color:var(--primary-dark);">₹${b.total} (${b.mode || '-'})</strong>
+        </div>
+        <div style="font-size:0.84rem;"><strong>Services:</strong> ${Array.isArray(b.items) ? b.items.join(", ") : ""}</div>
+        <div style="font-size:0.8rem; color:var(--success);">
+          ${b.offerUsed ? `🎁 Offer Used: <strong>${b.offerUsed}</strong>` : (b.discount ? `Discount: ₹${b.discount}` : "No offer used")}
+        </div>
+        <button class="btn btn-outline btn-sm" style="margin-top:4px;" onclick="downloadBillPDF(${b.id})">Download PDF</button>
+      </div>
+    `).join("") : `<p class="section-sub">No bills recorded yet.</p>`;
+
+    document.getElementById("histContent").innerHTML = `
+      <h4 style="color:var(--primary-dark); margin:8px 0 6px;">Appointments (${clientAppts.length})</h4>
+      ${apptHtml}
+      <h4 style="color:var(--primary-dark); margin:16px 0 6px;">Billing, Time &amp; Offers Used (${clientBills.length})</h4>
+      ${billHtml}
+    `;
+    document.getElementById("clientHistoryModal").classList.remove("hidden");
+  }
+
+  function closeClientHistory() {
+    document.getElementById("clientHistoryModal").classList.add("hidden");
+  }
+
   function renderClientsTable() {
-    const clients = getClientsList();
+    const clients = getClientsList().map(c => {
+      const cAppts = appointments.filter(a => clientKey(a) === c.key);
+      const cBills = bills.filter(b => clientKey(b) === c.key);
+      const offers = [...new Set(cBills.map(b => b.offerUsed).filter(Boolean))];
+      const lastDate = cBills[0]
+        ? `${cBills[0].date}${cBills[0].time ? ' • ' + cBills[0].time : ''}`
+        : (cAppts[0] ? `${cAppts[0].date} • ${cAppts[0].slot}` : "-");
+      return { ...c, offers, lastDate };
+    });
     updateSelectedCount();
     document.getElementById("clientsTable").innerHTML = clients.length ? clients.map(c => `
       <tr>
@@ -1118,9 +1263,14 @@
         <td><strong>${c.name}</strong></td>
         <td>${c.phone ? `<a class="wa-link" href="${waUrl(c.phone, `Hello ${c.name},`)}" target="_blank">💬 +91 ${c.phone}</a>` : '-'}</td>
         <td>${c.count}</td>
-        <td><button class="btn btn-danger btn-sm" onclick="deleteClient('${c.key.replace(/'/g, "\'")}', '${c.name.replace(/'/g, "\'")}')">Delete</button></td>
+        <td><small>${c.lastDate}</small></td>
+        <td><small>${c.offers.length ? c.offers.join(", ") : "-"}</small></td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-primary btn-sm" onclick="openClientHistory('${c.key.replace(/'/g, "\'")}')">History</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteClient('${c.key.replace(/'/g, "\'")}', '${c.name.replace(/'/g, "\'")}')">Delete</button>
+        </td>
       </tr>
-    `).join("") : `<tr><td colspan="5" style="color:var(--muted);">No clients yet.</td></tr>`;
+    `).join("") : `<tr><td colspan="7" style="color:var(--muted);">No clients yet.</td></tr>`;
   }
 
   function exportBackup() {
@@ -1132,14 +1282,193 @@
     a.click();
   }
 
+  let activePeriod = "day";
+
+  function parseDateYMD(str) {
+    if (!str) return null;
+    const parts = String(str).split("-").map(Number);
+    if (parts.length !== 3) return null;
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  }
+
+  function isInPeriod(dateStr, period) {
+    if (period === "all") return true;
+    const d = parseDateYMD(dateStr);
+    if (!d) return false;
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (period === "day") {
+      return d.getTime() === today.getTime();
+    }
+    if (period === "week") {
+      const startOfWeek = new Date(today);
+      startOfWeek.setDate(today.getDate() - today.getDay()); // Sunday start
+      const endOfWeek = new Date(startOfWeek);
+      endOfWeek.setDate(startOfWeek.getDate() + 6);
+      return d >= startOfWeek && d <= endOfWeek;
+    }
+    if (period === "month") {
+      return d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth();
+    }
+    if (period === "year") {
+      return d.getFullYear() === today.getFullYear();
+    }
+    return true;
+  }
+
+  function setDashboardPeriod(period, btn) {
+    activePeriod = period;
+    document.querySelectorAll("#tab-dashboard .admin-tabs .tab-btn").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    renderAdminAll();
+  }
+
+  function downloadBillPDF(billId) {
+    const b = bills.find(x => x.id === billId);
+    if (!b) return alert("Invoice not found.");
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+    doc.setFillColor(63, 28, 35);
+    doc.rect(0, 0, 210, 38, "F");
+    doc.setDrawColor(198, 156, 109);
+    doc.setLineWidth(1.2);
+    doc.line(0, 38, 210, 38);
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("times", "bold");
+    doc.setFontSize(22);
+    doc.text("MANSI PATEL", 105, 16, { align: "center" });
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.setTextColor(243, 220, 194);
+    doc.text("MAKEUP STUDIO & SALON  |  TAX / SERVICE INVOICE", 105, 25, { align: "center" });
+
+    doc.setTextColor(36, 25, 27);
+    doc.setFontSize(11);
+    doc.setFont("helvetica", "bold");
+    doc.text(`Guest Name: ${b.name || "Guest"}`, 16, 52);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Mobile: ${b.phone ? '+91 ' + b.phone : '-'}`, 16, 59);
+    doc.text(`Date: ${b.date || "-"}`, 194, 52, { align: "right" });
+    doc.text(`Payment Mode: ${b.mode || "-"}`, 194, 59, { align: "right" });
+
+    let rows = [];
+    if (Array.isArray(b.rawItems) && b.rawItems.length) {
+      rows = b.rawItems.map((item, i) => [String(i + 1), item.name, `Rs. ${item.price}`]);
+    } else if (Array.isArray(b.items)) {
+      rows = b.items.map((txt, i) => [String(i + 1), String(txt), "-"]);
+    }
+
+    doc.autoTable({
+      startY: 68,
+      head: [["#", "Service", "Amount"]],
+      body: rows,
+      theme: "grid",
+      headStyles: { fillColor: [94, 44, 53], textColor: [255, 255, 255] },
+      styles: { fontSize: 10, cellPadding: 4 },
+      columnStyles: { 0: { cellWidth: 14 }, 2: { cellWidth: 38, halign: "right" } }
+    });
+
+    const finalY = doc.lastAutoTable.finalY + 10;
+    const subtotalVal = b.subtotal != null ? b.subtotal : b.total;
+    const discVal = b.discount != null ? b.discount : 0;
+
+    doc.setFontSize(11);
+    doc.text(`Subtotal:`, 140, finalY);
+    doc.text(`Rs. ${subtotalVal}`, 194, finalY, { align: "right" });
+
+    doc.text(`Discount:`, 140, finalY + 7);
+    doc.text(`- Rs. ${discVal}`, 194, finalY + 7, { align: "right" });
+
+    doc.setDrawColor(198, 156, 109);
+    doc.line(138, finalY + 11, 194, finalY + 11);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13);
+    doc.setTextColor(63, 28, 35);
+    doc.text(`Total Paid:`, 140, finalY + 19);
+    doc.text(`Rs. ${b.total}`, 194, finalY + 19, { align: "right" });
+
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(9);
+    doc.setTextColor(110, 90, 93);
+    doc.text("Thank you for visiting Mansi Patel Makeup Studio & Salon!", 105, finalY + 34, { align: "center" });
+
+    const safeName = String(b.name || "guest").replace(/[^a-z0-9]/gi, "_").toLowerCase();
+    doc.save(`invoice_${safeName}_${b.date || todayStr()}.pdf`);
+  }
+
+  function renderBillsHistory() {
+    const q = (document.getElementById("billHistorySearch")?.value || "").trim().toLowerCase();
+    const tbody = document.getElementById("billsHistoryTable");
+    if (!tbody) return;
+
+    const filtered = bills.filter(b => {
+      const matchPeriod = isInPeriod(b.date, activePeriod);
+      const matchQuery = !q || String(b.name || "").toLowerCase().includes(q) || String(b.phone || "").includes(q);
+      return matchPeriod && matchQuery;
+    });
+
+    tbody.innerHTML = filtered.length ? filtered.map(b => `
+      <tr>
+        <td><strong>${b.date}</strong></td>
+        <td><strong>${b.name}</strong><br><small>${b.phone ? '+91 ' + b.phone : '-'}</small></td>
+        <td><small>${Array.isArray(b.items) ? b.items.join(", ") : ""}</small></td>
+        <td>${b.mode || "-"}</td>
+        <td><strong>₹${b.total}</strong></td>
+        <td><button class="btn btn-primary btn-sm" onclick="downloadBillPDF(${b.id})">Download PDF</button></td>
+      </tr>
+    `).join("") : `<tr><td colspan="6" style="color:var(--muted);">No bills found for this period.</td></tr>`;
+  }
+
   function renderAdminAll() {
     appointments = JSON.parse(localStorage.getItem("mp_appointments") || "[]");
     bills = JSON.parse(localStorage.getItem("mp_bills") || "[]");
-    const today = todayStr();
-    document.getElementById("kpiTodayCount").textContent = appointments.filter(a => a.date === today).length;
-    document.getElementById("kpiTotalBookings").textContent = appointments.length;
-    const rev = bills.reduce((sum, b) => sum + Number(b.total || 0), 0);
-    document.getElementById("kpiRevenue").textContent = "₹" + rev;
+
+    const labelMap = {
+      day: "Today's",
+      week: "This Week's",
+      month: "This Month's",
+      year: "This Year's",
+      all: "All-Time"
+    };
+    const lbl = labelMap[activePeriod] || "Today's";
+
+    const pAppts = appointments.filter(a => isInPeriod(a.date, activePeriod));
+    const pBills = bills.filter(b => isInPeriod(b.date, activePeriod));
+    const pRev = pBills.reduce((sum, b) => sum + Number(b.total || 0), 0);
+
+    document.getElementById("kpiBookingsLabel").textContent = `${lbl} Bookings`;
+    document.getElementById("kpiBillsLabel").textContent = `${lbl} Bills`;
+    document.getElementById("kpiRevenueLabel").textContent = `${lbl} Collection`;
+    document.getElementById("kpiPeriodBookings").textContent = pAppts.length;
+    document.getElementById("kpiPeriodBills").textContent = pBills.length;
+    document.getElementById("kpiPeriodRevenue").textContent = "₹" + pRev;
+    document.getElementById("periodLabelText").textContent = `Showing: ${lbl.replace("'s", "")}`;
+
+    const periods = [
+      { key: "day", title: "Today" },
+      { key: "week", title: "This Week" },
+      { key: "month", title: "This Month" },
+      { key: "year", title: "This Year" },
+      { key: "all", title: "All Time" }
+    ];
+    document.getElementById("summaryTable").innerHTML = periods.map(p => {
+      const bCount = appointments.filter(a => isInPeriod(a.date, p.key)).length;
+      const iList = bills.filter(b => isInPeriod(b.date, p.key));
+      const revSum = iList.reduce((s, x) => s + Number(x.total || 0), 0);
+      return `
+        <tr>
+          <td><strong>${p.title}</strong></td>
+          <td>${bCount}</td>
+          <td>${iList.length}</td>
+          <td><strong>₹${revSum}</strong></td>
+        </tr>`;
+    }).join("");
+
+    renderBillsHistory();
 
     document.getElementById("appointmentsTable").innerHTML = appointments.length ? appointments.map(a => {
       const badgeCls = a.status === 'Completed' ? 'badge-done' : (a.status === 'Confirmed' ? 'badge-confirmed' : 'badge-booked');
