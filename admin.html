@@ -1732,7 +1732,16 @@
       playLongBeep();
     }
   }
+const ALERT_AUDIO_URL = "alert.mp3"; // GitHub repo root mein upload ki hui file ka naam
 
+function playCustomAlert() {
+  if (!soundAlertEnabled) return;
+  const audio = new Audio(ALERT_AUDIO_URL);
+  audio.volume = 1.0;
+  audio.play().catch(() => {
+    playLongBeep(); // MP3 block ho ya na mile toh beep fallback chalega
+  });
+}
   function playLongBeep() {
     if (!soundAlertEnabled) return;
     try {
